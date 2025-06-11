@@ -1,0 +1,21 @@
+# Ignore all files in the directory
+log/**
+
+
+# Ignore all files in the directory recursively
+/**/__pycache__/
+/**/tmp/
+/**/*.egg-info/
+/**/pretrained/
+
+# Not ignore files with specific extensions
+!/**/*.md
+!/**/*.gitkeep
+!/**/*.sh
+!/**/*.txt
+
+# Not ignore files with specific names
+!/**/__init__.py
+
+# Not ignore files with specific paths and with specific extensions
+!**/data/*.py
