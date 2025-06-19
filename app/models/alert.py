@@ -15,8 +15,8 @@ class Alert(Base):
 
     id: Mapped[int] = mapped_column(BIGINT(unsigned=True), primary_key=True, autoincrement=True)
     uuid: Mapped[bytes] = mapped_column(BINARY(16), unique=True, default=lambda: uuid7().bytes)
-    user_id: Mapped[int] = mapped_column(BIGINT(unsigned=True), ForeignKey('users.id', onupdate='CASCADE', ondelete='CASCADE'), nullable=False)
-    order_id: Mapped[int] = mapped_column(BIGINT(unsigned=True), ForeignKey('service_orders.id', onupdate='CASCADE', ondelete='CASCADE'), nullable=True)
+    user_id: Mapped[int] = mapped_column(BIGINT(unsigned=True), ForeignKey('users.id', ondelete='CASCADE'), unique=True, nullable=False)
+    order_id: Mapped[int] = mapped_column(BIGINT(unsigned=True), ForeignKey('service_orders.id', ondelete='CASCADE'), unique=True, nullable=True)
     alert_type: Mapped[str] = mapped_column(VARCHAR(20), nullable=False)
     message: Mapped[str] = mapped_column(VARCHAR(255), nullable=False)
     severity: Mapped[int] = mapped_column(Integer, default=1)

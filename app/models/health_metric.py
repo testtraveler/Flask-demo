@@ -14,8 +14,8 @@ class HealthMetric(Base):
 
     id: Mapped[int] = mapped_column(BIGINT(unsigned=True), primary_key=True, autoincrement=True)
     uuid: Mapped[bytes] = mapped_column(BINARY(16), unique=True, default=lambda: uuid7().bytes)
-    user_id: Mapped[int] = mapped_column(BIGINT(unsigned=True), ForeignKey('users.id', onupdate='CASCADE', ondelete='CASCADE'), nullable=False)
-    device_id: Mapped[int] = mapped_column(BIGINT(unsigned=True), ForeignKey('device_registry.id', onupdate='CASCADE', ondelete='CASCADE'), nullable=False)
+    user_id: Mapped[int] = mapped_column(BIGINT(unsigned=True), ForeignKey('users.id', ondelete='CASCADE'), unique=True, nullable=False)
+    device_id: Mapped[int] = mapped_column(BIGINT(unsigned=True), ForeignKey('device_registry.id', ondelete='CASCADE'), unique=True, nullable=False)
     heart_rate: Mapped[int] = mapped_column(Integer)
     blood_pressure: Mapped[str] = mapped_column(VARCHAR(10))
     fall_detected: Mapped[bool] = mapped_column(BOOLEAN, default=False)

@@ -14,8 +14,8 @@ class Feedback(Base):
 
     id: Mapped[int] = mapped_column(BIGINT(unsigned=True), primary_key=True, autoincrement=True)
     uuid: Mapped[bytes] = mapped_column(BINARY(16), unique=True, default=lambda: uuid7().bytes)
-    order_id: Mapped[int] = mapped_column(BIGINT(unsigned=True), ForeignKey('service_orders.id', onupdate='CASCADE', ondelete='CASCADE'), unique=True, nullable=False)
-    companion_id: Mapped[int] = mapped_column(BIGINT(unsigned=True), ForeignKey('companions.id', onupdate='CASCADE', ondelete='CASCADE'), nullable=False)
+    order_id: Mapped[int] = mapped_column(BIGINT(unsigned=True), ForeignKey('service_orders.id', ondelete='CASCADE'), unique=True, nullable=False)
+    companion_id: Mapped[int] = mapped_column(BIGINT(unsigned=True), ForeignKey('companions.id', ondelete='CASCADE'), unique=True, nullable=False)
     rating: Mapped[int] = mapped_column(Integer, CheckConstraint('rating BETWEEN 1 AND 5'))
     comment: Mapped[str] = mapped_column(TEXT)
     created_at: Mapped[datetime] = mapped_column(TIMESTAMP, server_default=mysql_timestamp())

@@ -16,7 +16,7 @@ class User(Base):
     
     id: Mapped[int] = mapped_column(BIGINT(unsigned=True), primary_key=True, autoincrement=True)
     uuid: Mapped[bytes] = mapped_column(BINARY(16), unique=True, default=lambda: uuid7().bytes)
-    user_role_id: Mapped[int] = mapped_column(BIGINT(unsigned=True), ForeignKey('user_roles.id', ondelete='CASCADE', onupdate='CASCADE'), nullable=False)
+    user_role_id: Mapped[int] = mapped_column(BIGINT(unsigned=True), ForeignKey('user_roles.id', ondelete='CASCADE'), unique=True, nullable=False)
     phone_number: Mapped[str] = mapped_column(VARCHAR(15), unique=True, nullable=False)
     password_hash: Mapped[str] = mapped_column(CHAR(64), nullable=False)
     full_name: Mapped[str] = mapped_column(VARCHAR(100), nullable=False)

@@ -9,6 +9,8 @@ log/**
 /**/pretrained/
 /**/.venv/
 /**/demo/
+/**/bak/
+/**/backup/
 
 # Not ignore files with specific extensions
 !/**/*.md

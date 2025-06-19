@@ -12,7 +12,7 @@ class Pet(Base):
 
     id: Mapped[int] = mapped_column(BIGINT(unsigned=True), primary_key=True, autoincrement=True)
     uuid: Mapped[bytes] = mapped_column(BINARY(16), unique=True, default=lambda: uuid7().bytes)
-    owner_id: Mapped[int] = mapped_column(BIGINT(unsigned=True), ForeignKey('users.id', ondelete='CASCADE', onupdate='CASCADE'), nullable=False)
+    owner_id: Mapped[int] = mapped_column(BIGINT(unsigned=True), ForeignKey('users.id', ondelete='CASCADE'), unique=True, nullable=False)
     name: Mapped[str] = mapped_column(VARCHAR(50), nullable=False)
     pet_type: Mapped[str] = mapped_column(VARCHAR(20), nullable=False)
     special_notes: Mapped[str] = mapped_column(TEXT)
