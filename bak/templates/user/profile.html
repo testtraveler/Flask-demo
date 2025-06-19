@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/user.css') }}">
+{% endblock %}
+
+{% block title %}个人资料 - 老年陪伴服务系统{% endblock %}
+
+{% block content %}
+<div class="profile-card">
+    <div class="card">
+        <div class="card-header card-header-primary">
+            <h5 class="mb-0">个人资料</h5>
+        </div>
+        <div class="card-body profile-body">
+                <form method="POST" action="{{ url_for('user.update_profile') }}">
+                    {{ form.hidden_tag() }}
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                {{ form.full_name.label(class="form-label") }}
+                                {{ form.full_name(class="form-control") }}
+                                {% for error in form.full_name.errors %}
+                                <div class="invalid-feedback d-block">{{ error }}</div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                {{ form.phone_number.label(class="form-label") }}
+                                {{ form.phone_number(class="form-control", readonly=true) }}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        {{ form.address.label(class="form-label") }}
+                        {{ form.address(class="form-control") }}
+                        {% for error in form.address.errors %}
+                        <div class="invalid-feedback d-block">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                    <div class="mb-3">
+                        {{ form.birth_date.label(class="form-label") }}
+                        {{ form.birth_date(class="form-control") }}
+                        {% for error in form.birth_date.errors %}
+                        <div class="invalid-feedback d-block">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                    <div class="mb-3">
+                        {{ form.emergency_contact.label(class="form-label") }}
+                        {{ form.emergency_contact(class="form-control") }}
+                        {% for error in form.emergency_contact.errors %}
+                        <div class="invalid-feedback d-block">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                    <div class="mb-3">
+                        {{ form.health_notes.label(class="form-label") }}
+                        {{ form.health_notes(class="form-control", rows=3) }}
+                        {% for error in form.health_notes.errors %}
+                        <div class="invalid-feedback d-block">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary">更新资料</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card mb-4">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">账号安全</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('auth.change_password') }}" class="btn btn-outline-primary">修改密码</a>
+                </div>
+            </div>
+        </div>
+        
+        {% if current_user.user_role.role_name == '老人' %}
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">紧急联系人</h5>
+            </div>
+            <div class="card-body">
+                <ul class="list-group list-group-flush">
+                    {% for contact in emergency_contacts %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        {{ contact.name }}
+                        <span class="badge bg-primary rounded-pill">{{ contact.phone }}</span>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

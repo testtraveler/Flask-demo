@@ -7,6 +7,8 @@ log/**
 /**/tmp/
 /**/*.egg-info/
 /**/pretrained/
+/**/.venv/
+/**/demo/
 
 # Not ignore files with specific extensions
 !/**/*.md

@@ -1,0 +1,56 @@
+/* 用户相关页面样式 */
+.profile-card {
+    max-width: 800px;
+    margin: 2rem auto;
+}
+
+.profile-header {
+    padding: 1.5rem;
+    border-bottom: 1px solid rgba(0,0,0,.125);
+}
+
+.profile-body {
+    padding: 2rem;
+}
+
+.profile-section {
+    margin-bottom: 2rem;
+}
+
+.profile-section-title {
+    border-bottom: 1px solid #dee2e6;
+    padding-bottom: 0.5rem;
+    margin-bottom: 1.5rem;
+}
+
+.dashboard-card {
+    margin-bottom: 1.5rem;
+}
+
+.dashboard-stat {
+    font-size: 2.5rem;
+    font-weight: bold;
+}
+
+.health-metric {
+    margin-bottom: 1rem;
+}
+
+.health-progress {
+    height: 2rem;
+}
+
+/* 响应式调整 */
+@media (max-width: 768px) {
+    .profile-card {
+        margin: 1rem;
+    }
+    
+    .profile-body {
+        padding: 1.5rem;
+    }
+    
+    .dashboard-stat {
+        font-size: 2rem;
+    }
+}

@@ -1,0 +1,52 @@
+# 基础框架
+Flask
+Flask-SQLAlchemy
+Flask-Migrate
+Flask-JWT-Extended
+Flask-Cors
+Flask-Swagger
+Flask-RESTx
+flask-swagger-ui
+
+# 数据库与ORM
+pymysql
+SQLAlchemy
+python-dotenv
+
+# Web模板与前端
+Jinja2
+Werkzeug
+MarkupSafe
+Bootstrap-Flask
+
+# 认证与安全
+itsdangerous
+bcrypt
+email-validator
+
+# 工具与实用库
+pytest
+pytest-cov
+python-jose
+datetime
+redis
+python-dateutil
+validators
+
+# 日志与监控
+Flask-Logger
+loguru
+tenacity
+
+# 部署相关
+gunicorn
+waitress
+uWSGI
+
+# UUID相关
+python-uuid7
+
+# 开发辅助
+ipython
+autopep8
+Flask-DebugToolbar

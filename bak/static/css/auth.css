@@ -1,0 +1,44 @@
+/* 认证页面样式 */
+.auth-card {
+    max-width: 500px;
+    margin: 2rem auto;
+}
+
+.auth-header {
+    padding: 1.5rem;
+    border-bottom: 1px solid rgba(0,0,0,.125);
+}
+
+.auth-body {
+    padding: 2rem;
+}
+
+.auth-form .form-control {
+    margin-bottom: 1rem;
+}
+
+.auth-footer {
+    padding: 1rem;
+    text-align: center;
+    border-top: 1px solid rgba(0,0,0,.125);
+}
+
+.auth-link {
+    color: #0d6efd;
+    text-decoration: none;
+}
+
+.auth-link:hover {
+    text-decoration: underline;
+}
+
+/* 响应式调整 */
+@media (max-width: 576px) {
+    .auth-card {
+        margin: 1rem;
+    }
+    
+    .auth-body {
+        padding: 1.5rem;
+    }
+}

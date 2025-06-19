@@ -1,0 +1,277 @@
+# 老年陪伴服务系统 - Flask项目结构
+
+## 最终项目结构树
+
+```plaintext
+elderly_care_service/
+├── app/
+│   ├── __init__.py                # 应用工厂
+│   ├── api/
+│   │   ├── __init__.py
+│   │   └── docs.py                # Swagger API文档配置
+│   ├── config/
+│   │   ├── __init__.py
+│   │   ├── config.py              # 基础配置类
+│   │   ├── development.py         # 开发环境配置
+│   │   ├── production.py          # 生产环境配置
+│   │   └── testing.py             # 测试环境配置
+│   ├── controllers/
+│   │   ├── __init__.py
+│   │   ├── auth_controller.py     # 认证相关逻辑
+│   │   ├── order_controller.py    # 订单管理逻辑
+│   │   ├── companion_controller.py # 陪伴者管理逻辑
+│   │   ├── health_controller.py   # 健康数据逻辑
+│   │   └── alert_controller.py    # 告警系统逻辑
+│   ├── models/
+│   │   ├── __init__.py
+│   │   ├── user.py                # 用户模型（对应users表）
+│   │   ├── companion.py           # 陪伴者模型（对应companions表）
+│   │   ├── pet.py                 # 宠物模型（对应pets表）
+│   │   ├── device.py              # 设备模型（对应device_registry表）
+│   │   ├── order.py               # 订单模型（对应service_orders表）
+│   │   ├── location.py            # 位置模型（对应locations表）
+│   │   ├── health.py              # 健康数据模型（对应health_metrics表）
+│   │   ├── alert.py               # 告警模型（对应alerts表）
+│   │   ├── feedback.py            # 反馈模型（对应feedbacks表）
+│   │   ├── role.py                # 角色模型（对应user_roles表）
+│   │   ├── service_type.py        # 服务类型模型（对应service_types表）
+│   │   ├── order_status.py        # 订单状态模型（对应order_statuses表）
+│   │   └── companion_skill.py     # 陪伴者技能模型（对应companion_skills表）
+│   ├── routes/
+│   │   ├── __init__.py
+│   │   ├── auth.py                # 认证相关路由
+│   │   ├── user.py                # 用户相关路由
+│   │   ├── order.py               # 订单管理路由
+│   │   ├── companion.py           # 陪伴者管理路由
+│   │   └── health.py              # 健康数据路由
+│   ├── schemas/
+│   │   ├── __init__.py
+│   │   ├── user_schema.py         # 用户数据序列化
+│   │   ├── order_schema.py        # 订单数据序列化
+│   │   ├── companion_schema.py    # 陪伴者数据序列化
+│   │   └── health_schema.py       # 健康数据序列化
+│   ├── templates/
+│   │   ├── base.html              # 基础模板
+│   │   ├── auth/
+│   │   │   ├── login.html         # 登录页面
+│   │   │   └── register.html      # 注册页面
+│   │   ├── user/
+│   │   │   ├── profile.html       # 用户资料页面
+│   │   │   └── dashboard.html     # 用户仪表盘
+│   │   ├── order/
+│   │   │   ├── create.html        # 创建订单页面
+│   │   │   ├── list.html          # 订单列表页面
+│   │   │   └── detail.html        # 订单详情页面
+│   │   └── companion/
+│   │       ├── profile.html       # 陪伴者资料页面
+│   │       └── skills.html        # 技能管理页面
+│   └── utils/
+│       ├── __init__.py
+│       ├── auth.py                # 认证工具函数
+│       ├── response.py            # 响应处理工具
+│       └── validation.py          # 数据验证工具
+├── tests/
+│   ├── __init__.py
+│   ├── test_auth.py               # 认证功能测试
+│   ├── test_orders.py             # 订单功能测试
+│   ├── test_companions.py         # 陪伴者功能测试
+│   └── conftest.py                # 测试配置
+├── docs/
+│   ├── api.md                     # API接口文档
+│   └── setup.md                   # 安装与配置指南
+├── logs/                          # 日志目录
+├── migrations/                    # 数据库迁移目录（Flask-Migrate生成）
+├── .env                           # 环境变量配置文件
+├── .gitignore                     # Git忽略文件
+├── requirements.txt               # Python依赖列表
+├── README.md                      # 项目说明文档
+├── run.py                         # 应用启动脚本
+├── wsgi.py                        # WSGI部署入口
+└── pyproject.toml                 # 项目打包配置
+```
+
+## README.md 内容
+
+```markdown
+# 老年陪伴服务系统
+
+基于Flask的老年陪伴服务管理系统，为老年人提供便捷的服务预约、健康监测和陪伴服务。
+
+## 功能特点
+
+- 多角色用户系统（老人、家属、陪伴者）
+- 服务订单管理（创建、分配、状态跟踪）
+- 实时位置追踪与健康监测
+- 智能告警系统（健康异常、位置异常）
+- 服务评价与反馈机制
+- 陪伴者技能管理
+
+## 技术栈
+
+- **后端**: Python Flask
+- **数据库**: MySQL (使用SQLAlchemy ORM)
+- **API文档**: Swagger
+- **前端模板**: Jinja2 + Bootstrap
+- **认证**: Session + Cookies
+- **日志**: Flask内置logger
+- **测试**: pytest
+- **部署**: WSGI + Gunicorn
+
+## 数据库设计
+
+系统包含以下核心表结构：
+
+1. `user_roles` - 用户角色表
+2. `service_types` - 服务类型表
+3. `order_statuses` - 订单状态表
+4. `users` - 用户主表
+5. `companions` - 陪伴者信息表
+6. `pets` - 宠物信息表
+7. `device_registry` - 设备注册表
+8. `service_orders` - 服务订单表
+9. `locations` - 实时位置表
+10. `health_metrics` - 健康监测表
+11. `alerts` - 告警事件表
+12. `feedbacks` - 服务反馈表
+13. `companion_skills` - 陪伴者技能表
+
+详细SQL结构请参考项目文档。
+
+## 安装与运行
+
+### 前置条件
+
+- Python 3.9+
+- MySQL 8.0+
+- Redis (可选，用于会话存储)
+
+### 安装步骤
+
+1. 克隆仓库：
+   ```bash
+   git clone https://github.com/yourusername/elderly_care_service.git
+   cd elderly_care_service
+   ```
+
+2. 创建虚拟环境：
+   ```bash
+   python -m venv venv
+   source venv/bin/activate  # Linux/macOS
+   venv\Scripts\activate     # Windows
+   ```
+
+3. 安装依赖：
+   ```bash
+   pip install -r requirements.txt
+   ```
+
+4. 配置环境变量：
+   复制 `.env.example` 为 `.env` 并修改配置：
+   ```ini
+   FLASK_APP=run.py
+   FLASK_ENV=development
+   SECRET_KEY=your-secret-key
+   DATABASE_URI=mysql+pymysql://user:password@localhost/elderly_care_service
+   ```
+
+5. 初始化数据库：
+   ```bash
+   flask db init
+   flask db migrate
+   flask db upgrade
+   ```
+
+6. 运行应用：
+   ```bash
+   flask run
+   ```
+
+7. 访问应用：
+   - Web界面: http://localhost:5000
+   - API文档: http://localhost:5000/api/docs
+
+## 测试
+
+运行测试套件：
+```bash
+pytest
+```
+
+## 部署
+
+### 生产环境部署
+
+1. 使用Gunicorn:
+   ```bash
+   gunicorn -w 4 -b 0.0.0.0:8000 wsgi:app
+   ```
+
+2. 配置Nginx反向代理
+
+### Docker部署
+
+```bash
+docker build -t elderly-care-service .
+docker run -d -p 8000:8000 --env-file .env elderly-care-service
+```
+
+## 项目结构
+
+项目采用工厂模式+蓝图架构：
+- `app/` - 核心应用代码
+  - `models/` - 数据库模型
+  - `controllers/` - 业务逻辑
+  - `routes/` - 路由定义（按蓝图组织）
+  - `schemas/` - 数据序列化
+  - `templates/` - Jinja2模板
+- `tests/` - 单元测试
+- `docs/` - 项目文档
+- `migrations/` - 数据库迁移脚本
+
+## 贡献指南
+
+欢迎贡献！请遵循以下步骤：
+1. Fork 项目仓库
+2. 创建特性分支 (`git checkout -b feature/your-feature`)
+3. 提交更改 (`git commit -am 'Add some feature'`)
+4. 推送到分支 (`git push origin feature/your-feature`)
+5. 创建Pull Request
+
+## 许可证
+
+本项目采用 [MIT 许可证](LICENSE)。
+```
+
+## 关键设计说明
+
+1. **数据库模型**：
+   - 每个SQL表对应一个模型文件（如`user.py`对应`users`表）
+   - 模型之间通过SQLAlchemy关系建立连接
+   - 使用`BigInteger().with_variant(BIGINT(unsigned=True))`处理无符号BIGINT类型
+
+2. **蓝图组织**：
+   - 路由按功能模块划分（认证、用户、订单等）
+   - 每个蓝图有自己的模板子目录
+   - 使用`url_for()`生成URL确保路由解耦
+
+3. **模板结构**：
+   - `base.html`提供基础布局和通用组件
+   - 各功能模块模板继承基础模板
+   - 使用模板区块(`block`)实现内容定制
+
+4. **API文档**：
+   - 使用Flask-Swagger或Flask-RESTx实现
+   - 通过`app/api/docs.py`集中配置
+   - 支持在线测试和文档生成
+
+5. **日志系统**：
+   - 使用`app.logger`记录关键操作
+   - 日志文件存储在`logs/`目录
+   - 按日期和大小轮转日志文件
+
+6. **配置管理**：
+   - 多环境配置（开发、测试、生产）
+   - 敏感信息通过`.env`文件管理
+   - 使用python-dotenv加载环境变量
+
+这个项目结构严格遵循了Flask最佳实践，充分考虑了SQL表结构的特点，通过模块化设计使系统易于维护和扩展。

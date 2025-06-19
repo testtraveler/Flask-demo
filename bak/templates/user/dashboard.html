@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+
+{% block title %}仪表盘 - 老年陪伴服务系统{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8">
+        <div class="card mb-4">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">欢迎回来, {{ current_user.full_name|default('用户') }}</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="card text-center">
+                            <div class="card-body">
+                                <h6 class="card-title">服务次数</h6>
+                                <p class="card-text display-6">{{ service_count|default(0) }}</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card text-center">
+                            <div class="card-body">
+                                <h6 class="card-title">平均评分</h6>
+                                <p class="card-text display-6">{{ avg_rating|default('0.0') }}</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card text-center">
+                            <div class="card-body">
+                                <h6 class="card-title">待处理订单</h6>
+                                <p class="card-text display-6">{{ pending_orders|default(0) }}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">最近订单</h5>
+                <a href="{{ url_for('order.list_orders') }}" class="btn btn-sm btn-light">查看全部</a>
+            </div>
+            <div class="card-body">
+                {% if recent_orders %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>订单编号</th>
+                                <th>服务类型</th>
+                                <th>预约时间</th>
+                                <th>状态</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for order in recent_orders %}
+                            <tr>
+                                <td>{{ order.id[:8] if order.id else 'N/A' }}</td>
+                                <td>{{ order.service_type.name if order.service_type else '未知' }}</td>
+                                <td>{{ order.scheduled_time.strftime('%Y-%m-%d %H:%M') if order.scheduled_time else '未设置' }}</td>
+                                <td>
+                                    <span class="badge bg-{{ order.status.badge_color if order.status else 'secondary' }}">
+                                        {{ order.status.status if order.status else '未知' }}
+                                    </span>
+                                </td>
+                                <td>
+                                    {% if order.id %}
+                                    <a href="{{ url_for('order.view_order', order_id=order.id) }}" class="btn btn-sm btn-outline-primary">详情</a>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted">暂无订单记录</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card mb-4">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">健康概览</h5>
+            </div>
+            <div class="card-body">
+                {% if health_metrics %}
+                <div class="mb-3">
+                    <h6>心率</h6>
+                    <div class="progress">
+                        <div class="progress-bar bg-danger" role="progressbar" 
+                             style="width: {{ health_metrics.heart_rate_percent|default(0) }}%">
+                            {{ health_metrics.heart_rate|default('--') }} bpm
+                        </div>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <h6>血压</h6>
+                    <p>{{ health_metrics.blood_pressure|default('--/--') }}</p>
+                </div>
+                <div class="mb-3">
+                    <h6>最后更新</h6>
+                    <p>{{ health_metrics.recorded_at.strftime('%Y-%m-%d %H:%M') if health_metrics.recorded_at else '暂无数据' }}</p>
+                </div>
+                <a href="{{ url_for('health.metrics') }}" class="btn btn-sm btn-outline-primary">查看详情</a>
+                {% else %}
+                <p class="text-muted">暂无健康数据</p>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if current_user and current_user.user_role and current_user.user_role.role_name == '老人' %}
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">紧急帮助</h5>
+            </div>
+            <div class="card-body text-center">
+                <button class="btn btn-danger btn-lg mb-2" id="emergency-btn">
+                    <i class="bi bi-exclamation-triangle-fill"></i> 一键求助
+                </button>
+                <p class="text-muted">遇到紧急情况时点击此按钮</p>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+document.getElementById('emergency-btn')?.addEventListener('click', function() {
+    if(confirm('确定要发送紧急求助信号吗？')) {
+        // 这里添加发送紧急求助的逻辑
+        alert('已发送紧急求助信号！');
+    }
+});
+</script>
+{% endblock %}
+{% endblock %}
