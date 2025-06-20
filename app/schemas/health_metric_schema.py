@@ -2,7 +2,7 @@
 from datetime import datetime
 from pydantic import BaseModel, Field, field_validator, ConfigDict
 from typing import Optional
-from ..utils.validation import validate_heart_rate, validate_blood_pressure
+from ..utils.validation import validate_heart_rate, validate_systolic_pressure, validate_diastolic_pressure
 
 class HealthMetricBase(BaseModel):
     """健康指标基础模式"""
@@ -66,11 +66,17 @@ class HealthMetricBase(BaseModel):
         if not validate_heart_rate(v):
             raise ValueError('心率必须在30-200之间')
         return v
+    
+    @field_validator('systolic_pressure')
+    def validate_sp(cls, v):
+        if not validate_systolic_pressure(v):
+            raise ValueError('收缩压必须在70-250之间')
+        return v
 
-    @field_validator('systolic_pressure', 'diastolic_pressure')
-    def validate_bp(cls, v):
-        if not validate_blood_pressure(v):
-            raise ValueError('血压值超出合理范围')
+    @field_validator('diastolic_pressure')
+    def validate_dp(cls, v):
+        if not validate_diastolic_pressure(v):
+            raise ValueError('舒张压必须在40-150之间')
         return v
 
     model_config = ConfigDict(
@@ -129,18 +135,6 @@ class HealthMetricCreate(BaseModel):
         default=False,
         description="是否检测到跌倒"
     )
-
-    @field_validator('heart_rate')
-    def validate_hr(cls, v):
-        if not validate_heart_rate(v):
-            raise ValueError('心率必须在30-200之间')
-        return v
-
-    @field_validator('systolic_pressure', 'diastolic_pressure')
-    def validate_bp(cls, v):
-        if not validate_blood_pressure(v):
-            raise ValueError('血压值超出合理范围')
-        return v
 
     model_config = ConfigDict(
         from_attributes=True,
@@ -207,18 +201,6 @@ class HealthMetricUpdate(BaseModel):
         None,
         description="更新跌倒检测状态"
     )
-
-    @field_validator('heart_rate')
-    def validate_hr(cls, v):
-        if v is not None and not validate_heart_rate(v):
-            raise ValueError('心率必须在30-200之间')
-        return v
-
-    @field_validator('systolic_pressure', 'diastolic_pressure')
-    def validate_bp(cls, v):
-        if v is not None and not validate_blood_pressure(v):
-            raise ValueError('血压值超出合理范围')
-        return v
 
     model_config = ConfigDict(
         from_attributes=True,

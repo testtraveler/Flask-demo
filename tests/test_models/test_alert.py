@@ -72,7 +72,12 @@ class TestAlert(unittest.TestCase):
     def test_create_alert(self):
         """测试创建新的Alert"""
         # 插入测试用户
-        user = User(full_name='Test User', email='test@example.com', password_hash='test_hash')
+        user = User(
+            user_role_id=1,
+            phone_number='1234567890',
+            password_hash='test_hash',
+            full_name='Test User'
+        )
         self.session.add(user)
         self.session.commit()
         
@@ -99,7 +104,12 @@ class TestAlert(unittest.TestCase):
     def test_base_methods(self):
         """测试Base类提供的方法"""
         # 插入测试用户
-        user = User(full_name='Test User', email='test@example.com', password_hash='test_hash')
+        user = User(
+            user_role_id=1,
+            phone_number='1234567890',
+            password_hash='test_hash',
+            full_name='Test User'
+        )
         self.session.add(user)
         self.session.commit()
         
@@ -149,7 +159,12 @@ class TestAlert(unittest.TestCase):
     def test_unique_uuid_constraint(self):
         """测试UUID唯一性约束"""
         # 插入测试用户
-        user = User(full_name='Test User', email='test@example.com', password_hash='test_hash')
+        user = User(
+            user_role_id=1,
+            phone_number='1234567890',
+            password_hash='test_hash',
+            full_name='Test User'
+        )
         self.session.add(user)
         self.session.commit()
         
@@ -200,7 +215,12 @@ class TestAlert(unittest.TestCase):
     def test_boundary_conditions(self):
         """测试边界条件"""
         # 插入测试用户
-        user = User(full_name='Test User', email='test@example.com', password_hash='test_hash')
+        user = User(
+            user_role_id=1,
+            phone_number='1234567890',
+            password_hash='test_hash',
+            full_name='Test User'
+        )
         self.session.add(user)
         self.session.commit()
         
@@ -249,7 +269,12 @@ class TestAlert(unittest.TestCase):
     def test_repr_method(self):
         """测试__repr__方法"""
         # 插入测试用户
-        user = User(full_name='Test User', email='test@example.com', password_hash='test_hash')
+        user = User(
+            user_role_id=1,
+            phone_number='1234567890',
+            password_hash='test_hash',
+            full_name='Test User'
+        )
         self.session.add(user)
         self.session.commit()
         

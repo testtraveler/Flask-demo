@@ -2,7 +2,7 @@
 from datetime import datetime
 from pydantic import BaseModel, Field, field_validator, ConfigDict
 from typing import Optional, Literal
-from ..utils import validate_order_status
+from ..utils import validate_service_order_status
 
 class OrderStatusBase(BaseModel):
     """订单状态基础模式"""
@@ -26,7 +26,7 @@ class OrderStatusBase(BaseModel):
 
     @field_validator("status")
     def validate_status(cls, v):
-        if not validate_order_status(v):
+        if not validate_service_order_status(v):
             raise ValueError("无效的订单状态")
         return v
     
@@ -51,7 +51,7 @@ class OrderStatusCreate(BaseModel):
 
     @field_validator("status")
     def validate_status(cls, v):
-        if not validate_order_status(v):
+        if not validate_service_order_status(v):
             raise ValueError("无效的订单状态")
         return v
 
@@ -92,7 +92,7 @@ class OrderStatusUpdate(BaseModel):
 
     @field_validator("status")
     def validate_status(cls, v):
-        if not validate_order_status(v):
+        if not validate_service_order_status(v):
             raise ValueError("无效的订单状态")
         return v
 

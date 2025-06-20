@@ -2,7 +2,7 @@
 from datetime import datetime
 from pydantic import BaseModel, Field, field_validator, ConfigDict
 from typing import Optional
-from ..utils.validation import validate_order_time
+from ..utils.validation import validate_service_order_time
 
 class ServiceOrderBase(BaseModel):
     """服务订单基础模式"""
@@ -72,7 +72,7 @@ class ServiceOrderBase(BaseModel):
 
     @field_validator('scheduled_time')
     def validate_future_time(cls, v):
-        if not validate_order_time(v):
+        if not validate_service_order_time(v):
             raise ValueError('预定时间必须是将来的时间')
         return v
 
@@ -141,7 +141,7 @@ class ServiceOrderCreate(BaseModel):
 
     @field_validator('scheduled_time')
     def validate_future_time(cls, v):
-        if not validate_order_time(v):
+        if not validate_service_order_time(v):
             raise ValueError('预定时间必须是将来的时间')
         return v
 
@@ -226,7 +226,7 @@ class ServiceOrderUpdate(BaseModel):
 
     @field_validator('scheduled_time')
     def validate_future_time(cls, v):
-        if v is not None and not validate_order_time(v):
+        if v is not None and not validate_service_order_time(v):
             raise ValueError('预定时间必须是将来的时间')
         return v
 

@@ -2,7 +2,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
 from sqlalchemy.exc import DataError
 from sqlalchemy.dialects.mysql import BIGINT, ENUM, BINARY
 from uuid_extensions import uuid7
-from ..utils.validation import validate_order_status
+from ..utils.validation import validate_service_order_status
 
 from . import Base
 
@@ -23,7 +23,7 @@ class OrderStatus(Base):
         
     @validates('status')
     def validate_status(self, key, value):
-        if not validate_order_status(value):
+        if not validate_service_order_status(value):
             raise DataError(f"Invalid order status: {value}\nValid order status: pending, matched, in_progress, completed, cancelled, failed")
         return value
 

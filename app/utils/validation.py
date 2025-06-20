@@ -4,7 +4,9 @@ from datetime import datetime
 from .response import APIResponse
 
 ALLOWED_ROLES = ['admin', 'customer', 'companion', 'family']
-ALLOWED_ORDER_STATUS = ['pending','matched', 'in_progress', 'completed', 'cancelled', 'failed']
+ALLOWED_SERVICE_ORDER_STATUS = ['pending','matched', 'in_progress', 'completed', 'cancelled', 'failed']
+ALLOWED_SEVERITIES = ['Low', 'Medium', 'High', 'Critical']
+ALLOWED_ALERT_TYPES = ['System', 'Service', 'Billing', 'Security']
 
 def validate_phone_number(phone: str) -> bool:
     """验证手机号格式"""
@@ -36,7 +38,7 @@ def validate_date(date_str: str, format: str='%Y-%m-%d') -> bool:
     except ValueError:
         return False
 
-def validate_order_time(start_time: str, end_time: str) -> bool:
+def validate_service_order_time(start_time: str, end_time: str) -> bool:
     """验证订单时间有效性"""
     try:
         start = datetime.strptime(start_time, '%Y-%m-%d %H:%M')
@@ -78,9 +80,9 @@ def validate_mac_address(mac_address: str) -> bool:
     pattern = r'^([0-9A-Fa-f]{2}[:-]){5}([0-9A-Fa-f]{2})$'
     return re.match(pattern, mac_address) is not None
 
-def validate_order_status(status: str) -> bool:
+def validate_service_order_status(status: str) -> bool:
     """验证订单状态"""
-    status_list = ALLOWED_ORDER_STATUS
+    status_list = ALLOWED_SERVICE_ORDER_STATUS
     return status in status_list
 
 def validate_user_role(role_name: str) -> bool:
@@ -101,7 +103,24 @@ def validate_heart_rate(rate: int) -> bool:
     """验证心率范围(30-200)"""
     return 30 <= rate <= 200
 
-def validate_blood_pressure(pressure: str) -> bool:
-    """验证血压格式(120/80)"""
-    pattern = r'^\d{1,3}/\d{1,3}$'
-    return re.match(pattern, pressure) is not None
+def validate_systolic_pressure(pressure: int) -> bool:
+    """验证收缩压范围(70-250)"""
+    return 70 <= pressure <= 250
+
+def validate_diastolic_pressure(pressure: int) -> bool:
+    """验证舒张压范围(40-150)"""
+    return 40 <= pressure <= 150
+
+def validate_severity(severity: str) -> bool:
+    """验证严重程度"""
+    valid_severities = ALLOWED_SEVERITIES
+    return severity in valid_severities
+
+def validate_alert_type(alert_type: str) -> bool:
+    """验证告警类型"""
+    valid_types = ALLOWED_ALERT_TYPES
+    return alert_type in valid_types
+
+def validate_feedback_rating(rating: int) -> bool:
+    """验证反馈评分(1-5)"""
+    return 1 <= rating <= 5
