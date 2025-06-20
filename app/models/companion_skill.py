@@ -24,7 +24,7 @@ class CompanionSkill(Base):
         self.proficiency_level = proficiency_level
 
     def __repr__(self):
-        return (f'<CompanionSkill uuid={self.uuid_str(self.uuid)}'
+        return (f'<CompanionSkill uuid={self.uuid_str}'
                 f' companion_id={self.companion_id} service_type_id={self.service_type_id}'
                 f' proficiency_level={self.proficiency_level}>')
 

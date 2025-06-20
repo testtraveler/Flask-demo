@@ -19,5 +19,5 @@ class UserRole(Base):
         self.role_name = role_name
 
     def __repr__(self):
-        return (f'<UserRole {self.id} uuid={self.uuid_str(self.uuid)}'
+        return (f'<UserRole {self.id} uuid={self.uuid_str}'
                 f' role_name={self.role_name}>')

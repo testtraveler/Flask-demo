@@ -21,6 +21,6 @@ class ServiceType(Base):
         self.description = description
 
     def __repr__(self):
-        return (f'<ServiceType {self.name} uuid={self.uuid_str(self.uuid)}'
+        return (f'<ServiceType {self.name} uuid={self.uuid_str}'
                 f' description={self.description}>')
     

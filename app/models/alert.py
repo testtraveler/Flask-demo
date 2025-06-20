@@ -36,7 +36,7 @@ class Alert(Base):
 
 
     def __repr__(self):
-        return (f'<Alert id={self.id} uuid={self.uuid_str(self.uuid)} user_id={self.user_id} '
+        return (f'<Alert id={self.id} uuid={self.uuid_str} user_id={self.user_id} '
                 f'service_order_id={self.service_order_id} alert_type={self.alert_type} '
                 f'severity={self.severity} triggered_at={self.triggered_at} '
                 f'resolved_at={self.resolved_at} message="{self.message}">')

@@ -28,6 +28,6 @@ class Companion(Base):
         self.certification_id = certification_id
 
     def __repr__(self):
-        return (f'<Companion id={self.user_id} uuid={self.uuid_str(self.uuid)}'
+        return (f'<Companion id={self.user_id} uuid={self.uuid_str}'
                 f'certification_id={self.certification_id} service_count={self.service_count}'
                 f'avg_rating={self.avg_rating}>')

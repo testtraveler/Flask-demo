@@ -29,6 +29,6 @@ class OrderStatus(Base):
 
 
     def __repr__(self):
-        return (f'<OrderStatus {self.id} uuid={self.uuid}'
+        return (f'<OrderStatus {self.id} uuid={self.uuid_str}'
                 f' status={self.status}>')
 

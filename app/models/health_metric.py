@@ -35,7 +35,7 @@ class HealthMetric(Base):
         self.fall_detected = fall_detected
 
     def __repr__(self):
-        return (f'<HealthMetric {self.user_id} uuid={self.uuid_str(self.uuid)}'
+        return (f'<HealthMetric {self.user_id} uuid={self.uuid_str}'
                 f' user_id={self.user_id} device_id={self.device_id}'
                 f' systolic_pressure={self.systolic_pressure} diastolic_pressure={self.diastolic_pressure}'
                 f' heart_rate={self.heart_rate} fall_detected={self.fall_detected}'

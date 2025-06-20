@@ -39,7 +39,7 @@ class DeviceRegistry(Base):
         return mac_address
 
     def __repr__(self):
-        return (f'<Device {self.id} uuid={self.uuid_str(self.uuid)}'
+        return (f'<Device {self.id} uuid={self.uuid_str}'
                 f'user_id={self.user_id} device_type={self.device_type}'
                 f'mac_address={self.mac_address} is_active={self.is_active}'
                 f'registered_at={self.registered_at} last_active={self.last_active}>')

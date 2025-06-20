@@ -29,7 +29,7 @@ class Feedback(Base):
         self.comment = comment
 
     def __repr__(self):
-        return (f'<Feedback {self.id} uuid={self.uuid}'
+        return (f'<Feedback {self.id} uuid={self.uuid_str}'
                 f' order_id={self.order_id} companion_id={self.companion_id}'
                 f' rating={self.rating} comment={self.comment}'
                 f' created_at={self.created_at}>')

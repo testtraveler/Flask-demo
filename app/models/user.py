@@ -49,7 +49,7 @@ class User(Base):
         return phone_number
 
     def __repr__(self):
-        return (f'<User {self.id} uuid={self.uuid_str(self.uuid)}'
+        return (f'<User {self.id} uuid={self.uuid_str}'
                 f' role_id={self.user_role_id} full_name={self.full_name}'
                 f' email={self.email} phone_number={self.phone_number}'
                 f' is_verified={self.is_verified} created_at={self.created_at}'

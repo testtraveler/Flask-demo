@@ -26,7 +26,7 @@ class Pet(Base):
         self.special_notes = special_notes
 
     def __repr__(self):
-        return (f'<Pet {self.id} uuid={self.uuid_str(self.uuid)}'
+        return (f'<Pet {self.id} uuid={self.uuid_str}'
                 f' owner_id={self.owner_id} name={self.name}'
                 f' pet_type={self.pet_type} special_notes={self.special_notes}')
     

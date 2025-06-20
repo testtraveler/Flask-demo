@@ -22,5 +22,5 @@ class Certification(Base):
         self.description = description
 
     def __repr__(self):
-        return (f'<Certification id={self.id} uuid={self.uuid_str(self.uuid)}'
+        return (f'<Certification id={self.id} uuid={self.uuid_str}'
                 f' name={self.name} description={self.description}>')

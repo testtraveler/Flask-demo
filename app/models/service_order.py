@@ -44,7 +44,7 @@ class ServiceOrder(Base):
         self.address = address
 
     def __repr__(self):
-        return (f'<ServiceOrder id={self.id} uuid={self.uuid_str(self.uuid)}'
+        return (f'<ServiceOrder id={self.id} uuid={self.uuid_str}'
                 f' customer_id={self.customer_id} companion_id={self.companion_id}'
                 f' service_type_id={self.service_type_id} order_status_id={self.order_status_id}'
                 f' scheduled_time={self.scheduled_time} duration_minutes={self.duration_minutes}'

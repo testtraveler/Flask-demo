@@ -157,7 +157,11 @@ class TestUserRole(unittest.TestCase):
     def test_repr_method(self):
         """测试__repr__方法"""
         role = UserRole(role_name='test_repr')
-        self.assertEqual(repr(role), f'<UserRole test_repr>')
+        self.session.add(role)
+        self.session.commit()
+        expected_repr = (f'<UserRole {role.id} uuid={role.uuid_str} '
+                        f'role_name=test_repr>')
+        self.assertEqual(repr(role), expected_repr)
 
 if __name__ == '__main__':
     unittest.main()

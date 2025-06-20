@@ -30,6 +30,7 @@ class Location(Base):
         self.longitude = longitude
 
     def __repr__(self):
-        return (f'<Location {self.id} uuid={self.uuid_str(self.uuid)}'
+        return (f'<Location {self.id} uuid={self.uuid_str}'
                 f' user_id={self.user_id} order_id={self.order_id}'
-                f' latitude={self.latitude} longitude={self.longitude}>')
+                f' latitude={self.latitude} longitude={self.longitude}'
+                f' recorded_at={self.recorded_at}>')

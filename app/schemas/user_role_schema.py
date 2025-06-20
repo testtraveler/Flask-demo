@@ -24,7 +24,7 @@ class UserRoleBase(BaseModel):
         min_length=2,
         max_length=20,
         description="角色名称(唯一)",
-        examples=['admin', 'customer', 'companion', 'family']
+        examples=['admin']
     )
     
     @field_validator('role_name')
