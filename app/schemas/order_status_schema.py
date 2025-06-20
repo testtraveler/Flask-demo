@@ -1,44 +1,34 @@
-"""OrderStatus Schema definitions using Pydantic V2"""
+"""使用 Pydantic V2 定义订单状态模式"""
 from datetime import datetime
 from pydantic import BaseModel, Field, field_validator, ConfigDict
-from uuid import UUID
-from typing import Optional
-from enum import Enum
-from ..utils.validation import validate_order_status
-
-class OrderStatusEnum(str, Enum):
-    """订单状态枚举"""
-    PENDING = "pending"
-    MATCHED = "matched"
-    IN_PROGRESS = "in_progress"
-    COMPLETED = "completed"
-    CANCELLED = "cancelled"
-    FAILED = "failed"
+from typing import Optional, Literal
+from ..utils import validate_order_status
 
 class OrderStatusBase(BaseModel):
-    """Base schema for OrderStatus"""
+    """订单状态基础模式"""
     id: Optional[int] = Field(
         None,
         description="状态ID(自动生成)",
         examples=[1],
         exclude=True
     )
-    uuid: Optional[UUID] = Field(
+    uuid: Optional[bytes] = Field(
         None,
         description="状态UUID(自动生成)",
         examples=["123e4567-e89b-12d3-a456-426614174000"],
         exclude=True
     )
-    status: OrderStatusEnum = Field(
+    status: Literal['pending', 'matched', 'in_progress', 'completed', 'cancelled', 'failed'] = Field(
         ...,
-        description="订单状态",
+        description="订单状态(pending/matched/in_progress/completed/cancelled/failed)",
         examples=["pending"]
     )
 
     @field_validator("status")
-    def validate_status(cls, value):
-        if not validate_order_status(value):
-            raise ValueError("Invalid order status")
+    def validate_status(cls, v):
+        if not validate_order_status(v):
+            raise ValueError("无效的订单状态")
+        return v
     
     model_config = ConfigDict(
         from_attributes=True,
@@ -50,34 +40,38 @@ class OrderStatusBase(BaseModel):
             }
         }
     )
-    
 
 class OrderStatusCreate(BaseModel):
-    """Request schema for creating a OrderStatus"""
-    status: OrderStatusEnum = Field(
+    """创建订单状态请求模式"""
+    status: Literal['pending', 'matched', 'in_progress', 'completed', 'cancelled', 'failed'] = Field(
         ...,
         description="订单状态",
         examples=["pending"]
     )
-    order_id: int = Field(
-        ...,
-        gt=0,
-        description="关联的订单ID",
-        examples=[1]
-    )
+
+    @field_validator("status")
+    def validate_status(cls, v):
+        if not validate_order_status(v):
+            raise ValueError("无效的订单状态")
+        return v
 
     model_config = ConfigDict(
         from_attributes=True,
         json_schema_extra={
             "example": {
-                "status": "pending",
-                "order_id": 1
+                "status": "pending"
             }
         }
     )
 
 class OrderStatusRead(OrderStatusBase):
-    """Response schema for reading a OrderStatus"""
+    """读取订单状态响应模式"""
+    uuid: Optional[str] = Field(
+        None,
+        description="状态UUID字符串",
+        examples=["123e4567-e89b-12d3-a456-426614174000"]
+    )
+
     model_config = ConfigDict(
         json_schema_extra={
             "example": {
@@ -89,12 +83,18 @@ class OrderStatusRead(OrderStatusBase):
     )
 
 class OrderStatusUpdate(BaseModel):
-    """Request schema for updating a OrderStatus"""
-    status: OrderStatusEnum = Field(
+    """更新订单状态请求模式"""
+    status: Literal['pending', 'matched', 'in_progress', 'completed', 'cancelled', 'failed'] = Field(
         ...,
         description="新订单状态",
         examples=["completed"]
     )
+
+    @field_validator("status")
+    def validate_status(cls, v):
+        if not validate_order_status(v):
+            raise ValueError("无效的订单状态")
+        return v
 
     model_config = ConfigDict(
         from_attributes=True,
@@ -106,7 +106,7 @@ class OrderStatusUpdate(BaseModel):
     )
 
 class OrderStatusDelete(BaseModel):
-    """Request schema for deleting a OrderStatus"""
+    """删除订单状态请求模式"""
     status_id: int = Field(
         ...,
         gt=0,
@@ -124,7 +124,7 @@ class OrderStatusDelete(BaseModel):
     )
 
 class OrderStatusResponse(BaseModel):
-    """Response schema for OrderStatus operations"""
+    """订单状态操作响应模式"""
     success: bool = Field(
         ...,
         description="操作是否成功"
@@ -138,9 +138,10 @@ class OrderStatusResponse(BaseModel):
         None,
         description="返回的数据"
     )
-    uuid: Optional[UUID] = Field(
+    uuid: Optional[str] = Field(
         None,
-        description="状态UUID"
+        description="状态UUID字符串",
+        examples=["123e4567-e89b-12d3-a456-426614174000"]
     )
     timestamp: datetime = Field(
         default_factory=datetime.now,
@@ -162,3 +163,12 @@ class OrderStatusResponse(BaseModel):
             }
         }
     )
+
+__all__ = [
+    "OrderStatusBase",
+    "OrderStatusCreate",
+    "OrderStatusRead",
+    "OrderStatusUpdate",
+    "OrderStatusDelete",
+    "OrderStatusResponse"
+]

@@ -7,11 +7,9 @@ from ..utils import mysql_timestamp
 
 from . import Base
 
-
 class Alert(Base):
-    "告警Model"
+    """告警Model"""
     __tablename__ = 'alerts'
-
 
     id: Mapped[int] = mapped_column(BIGINT(unsigned=True), primary_key=True, autoincrement=True, comment='告警ID')
     uuid: Mapped[bytes] = mapped_column(BINARY(16), unique=True, default=lambda: uuid7().bytes, comment='告警唯一标识')
@@ -26,14 +24,12 @@ class Alert(Base):
     user = relationship('User', back_populates='alerts')
     service_order = relationship('ServiceOrder', back_populates='alerts')
 
-    def __init__(self, user_id: int, service_order_id: int, alert_type: str, message: str,
-                severity: str = 'Medium'):
+    def __init__(self, user_id: int, service_order_id: int, alert_type: str, message: str, severity: str = 'Medium'):
         self.user_id = user_id
         self.service_order_id = service_order_id
         self.alert_type = alert_type
         self.message = message
         self.severity = severity
-
 
     def __repr__(self):
         return (f'<Alert id={self.id} uuid={self.uuid_str} user_id={self.user_id} '

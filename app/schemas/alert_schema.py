@@ -1,18 +1,18 @@
-"""Alert Schema definitions using Pydantic V2"""
+"""使用 Pydantic V2 定义告警模式"""
 from datetime import datetime
 from pydantic import BaseModel, Field, ConfigDict, field_validator
-from uuid import UUID
-from typing import Optional
+from typing import Optional, Literal
+from ..utils import validate_alert_type, validate_severity
 
 class AlertBase(BaseModel):
-    """Base schema for Alert"""
+    """告警基础模式"""
     id: Optional[int] = Field(
         None,
         description="告警ID(自动生成)",
         examples=[1],
         exclude=True
     )
-    uuid: Optional[UUID] = Field(
+    uuid: Optional[bytes] = Field(
         None,
         description="告警UUID(自动生成)",
         examples=["123e4567-e89b-12d3-a456-426614174000"],
@@ -21,34 +21,30 @@ class AlertBase(BaseModel):
     user_id: int = Field(
         ...,
         gt=0,
-        description="关联用户ID",
+        description="用户ID(关联users.id)",
         examples=[1]
     )
-    order_id: Optional[int] = Field(
+    service_order_id: Optional[int] = Field(
         None,
         gt=0,
-        description="关联订单ID",
+        description="订单ID(关联service_orders.id)",
         examples=[1]
     )
-    alert_type: str = Field(
+    alert_type: Literal['System', 'Service', 'Billing', 'Security'] = Field(
         ...,
-        min_length=2,
-        max_length=20,
-        description="告警类型",
-        examples=["emergency", "warning", "info", "system"]
+        description="告警类型(System/Service/Billing/Security)",
+        examples=["System"]
     )
     message: str = Field(
         ...,
-        max_length=255,
-        description="告警消息",
-        examples=["用户触发紧急告警"]
+        max_length=512,
+        description="告警信息",
+        examples=["系统检测到异常行为"]
     )
-    severity: int = Field(
-        default=1,
-        ge=1,
-        le=5,
-        description="严重程度(1-5)",
-        examples=[3]
+    severity: Literal['Low', 'Medium', 'High', 'Critical'] = Field(
+        default='Medium',
+        description="严重程度(Low/Medium/High/Critical)",
+        examples=["Medium"]
     )
     triggered_at: Optional[datetime] = Field(
         None,
@@ -62,9 +58,14 @@ class AlertBase(BaseModel):
 
     @field_validator('alert_type')
     def validate_alert_type(cls, v):
-        allowed_types = ["emergency", "warning", "info", "system"]
-        if v not in allowed_types:
-            raise ValueError(f'Invalid alert type. Allowed types: {allowed_types}')
+        if not validate_alert_type(v):
+            raise ValueError("无效的告警类型")
+        return v
+
+    @field_validator('severity')
+    def validate_severity(cls, v):
+        if not validate_severity(v):
+            raise ValueError("无效的严重程度")
         return v
 
     model_config = ConfigDict(
@@ -74,56 +75,57 @@ class AlertBase(BaseModel):
                 "id": 1,
                 "uuid": "123e4567-e89b-12d3-a456-426614174000",
                 "user_id": 1,
-                "order_id": 1,
-                "alert_type": "emergency",
-                "message": "用户触发紧急告警",
-                "severity": 3,
-                "triggered_at": "2023-01-01T00:00:00",
+                "service_order_id": 1,
+                "alert_type": "System",
+                "message": "系统检测到异常行为",
+                "severity": "Medium",
+                "triggered_at": "2023-01-01 00:00:00",
                 "resolved_at": None
             }
         }
     )
 
 class AlertCreate(BaseModel):
-    """Request schema for creating an Alert"""
+    """创建告警请求模式"""
     user_id: int = Field(
         ...,
         gt=0,
-        description="关联用户ID",
+        description="用户ID(关联users.id)",
         examples=[1]
     )
-    order_id: Optional[int] = Field(
+    service_order_id: Optional[int] = Field(
         None,
         gt=0,
-        description="关联订单ID",
+        description="订单ID(关联service_orders.id)",
         examples=[1]
     )
-    alert_type: str = Field(
+    alert_type: Literal['System', 'Service', 'Billing', 'Security'] = Field(
         ...,
-        min_length=2,
-        max_length=20,
-        description="告警类型",
-        examples=["emergency", "warning", "info", "system"]
+        description="告警类型(System/Service/Billing/Security)",
+        examples=["System"]
     )
     message: str = Field(
         ...,
-        max_length=255,
-        description="告警消息",
-        examples=["用户触发紧急告警"]
+        max_length=512,
+        description="告警信息",
+        examples=["系统检测到异常行为"]
     )
-    severity: int = Field(
-        default=1,
-        ge=1,
-        le=5,
-        description="严重程度(1-5)",
-        examples=[3]
+    severity: Literal['Low', 'Medium', 'High', 'Critical'] = Field(
+        default='Medium',
+        description="严重程度(Low/Medium/High/Critical)",
+        examples=["Medium"]
     )
 
     @field_validator('alert_type')
     def validate_alert_type(cls, v):
-        allowed_types = ["emergency", "warning", "info", "system"]
-        if v not in allowed_types:
-            raise ValueError(f'Invalid alert type. Allowed types: {allowed_types}')
+        if not validate_alert_type(v):
+            raise ValueError("无效的告警类型")
+        return v
+
+    @field_validator('severity')
+    def validate_severity(cls, v):
+        if not validate_severity(v):
+            raise ValueError("无效的严重程度")
         return v
 
     model_config = ConfigDict(
@@ -131,78 +133,84 @@ class AlertCreate(BaseModel):
         json_schema_extra={
             "example": {
                 "user_id": 1,
-                "order_id": 1,
-                "alert_type": "emergency",
-                "message": "用户触发紧急告警",
-                "severity": 3
+                "service_order_id": 1,
+                "alert_type": "System",
+                "message": "系统检测到异常行为",
+                "severity": "Medium"
             }
         }
     )
 
 class AlertRead(AlertBase):
-    """Response schema for reading an Alert"""
+    """读取告警响应模式"""
+    uuid: Optional[str] = Field(
+        None,
+        description="告警UUID字符串",
+        examples=["123e4567-e89b-12d3-a456-426614174000"]
+    )
+
     model_config = ConfigDict(
         json_schema_extra={
             "example": {
                 "id": 1,
                 "uuid": "123e4567-e89b-12d3-a456-426614174000",
                 "user_id": 1,
-                "order_id": 1,
-                "alert_type": "emergency",
-                "message": "用户触发紧急告警",
-                "severity": 3,
-                "triggered_at": "2023-01-01T00:00:00",
+                "service_order_id": 1,
+                "alert_type": "System",
+                "message": "系统检测到异常行为",
+                "severity": "Medium",
+                "triggered_at": "2023-01-01 00:00:00",
                 "resolved_at": None
             }
         }
     )
 
 class AlertUpdate(BaseModel):
-    """Request schema for updating an Alert"""
+    """更新告警请求模式"""
     resolved_at: Optional[datetime] = Field(
         None,
         description="解决时间"
     )
     message: Optional[str] = Field(
         None,
-        max_length=255,
-        description="更新告警消息"
+        max_length=512,
+        description="更新告警信息"
     )
-    severity: Optional[int] = Field(
+    severity: Optional[Literal['Low', 'Medium', 'High', 'Critical']] = Field(
         None,
-        ge=1,
-        le=5,
         description="更新严重程度"
     )
-    alert_type: Optional[str] = Field(
+    alert_type: Optional[Literal['System', 'Service', 'Billing', 'Security']] = Field(
         None,
-        min_length=2,
-        max_length=20,
         description="更新告警类型"
     )
 
     @field_validator('alert_type')
     def validate_alert_type(cls, v):
-        if v is not None:
-            allowed_types = ["emergency", "warning", "info", "system"]
-            if v not in allowed_types:
-                raise ValueError(f'Invalid alert type. Allowed types: {allowed_types}')
+        if v is not None and not validate_alert_type(v):
+            raise ValueError("无效的告警类型")
+        return v
+
+    @field_validator('severity')
+    def validate_severity(cls, v):
+        if v is not None and not validate_severity(v):
+            raise ValueError("无效的严重程度")
         return v
 
     model_config = ConfigDict(
         from_attributes=True,
         json_schema_extra={
             "example": {
-                "resolved_at": "2023-01-02T00:00:00",
-                "message": "告警已处理",
-                "severity": 1,
-                "alert_type": "info"
+                "resolved_at": "2023-01-02 00:00:00",
+                "message": "问题已解决",
+                "severity": "Low",
+                "alert_type": "System"
             }
         }
     )
 
 class AlertDelete(BaseModel):
-    """Request schema for deleting an Alert"""
+    """删除告警请求模式"""
     alert_id: int = Field(
         ...,
         gt=0,
@@ -220,7 +228,7 @@ class AlertDelete(BaseModel):
     )
 
 class AlertResponse(BaseModel):
-    """Response schema for Alert operations"""
+    """告警操作响应模式"""
     success: bool = Field(
         ...,
         description="操作是否成功"
@@ -234,9 +242,10 @@ class AlertResponse(BaseModel):
         None,
         description="返回的数据"
     )
-    uuid: Optional[UUID] = Field(
+    uuid: Optional[str] = Field(
         None,
-        description="告警UUID"
+        description="告警UUID字符串",
+        examples=["123e4567-e89b-12d3-a456-426614174000"]
     )
     timestamp: datetime = Field(
         default_factory=datetime.now,
@@ -248,13 +257,23 @@ class AlertResponse(BaseModel):
         json_schema_extra={
             "example": {
                 "success": True,
-                "message": "告警更新成功",
+                "message": "告警创建成功",
                 "data": {
                     "id": 1,
-                    "resolved_at": "2023-01-02T00:00:00"
+                    "user_id": 1,
+                    "alert_type": "System"
                 },
                 "uuid": "123e4567-e89b-12d3-a456-426614174000",
-                "timestamp": "2023-01-01T00:00:00"
+                "timestamp": "2023-01-01 0:00:00"
             }
         }
     )
+
+__all__ = [
+    "AlertBase",
+    "AlertCreate",
+    "AlertRead",
+    "AlertUpdate",
+    "AlertDelete",
+    "AlertResponse"
+]

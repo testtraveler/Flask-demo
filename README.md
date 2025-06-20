@@ -138,12 +138,13 @@ python -m unittest tests.test_models.test_alert
 2. Model (数据模型层)
 
     职责：封装数据库表的Python对象表示，处理数据完整性和基础验证。
+    
 3. Schema (数据交换层)
 
     职责：定义API请求/响应的数据结构，隔离外部世界与内部模型。
    （使用Pydantic）
 
-4. Controller (业务逻辑层)
+4. Service (业务逻辑层)
 
     职责：处理核心业务逻辑，协调Model和外部服务。
         处理业务规则（如默认角色分配）。
@@ -152,7 +153,7 @@ python -m unittest tests.test_models.test_alert
 
 5. Route (API端点层)
 
-    职责：定义HTTP路由，调用Controller，返回标准化响应。
+    职责：定义HTTP路由，调用Service，返回标准化响应。
     FastAPI
         仅处理HTTP相关逻辑（状态码、异常包装）。
         依赖注入（如数据库会话）。

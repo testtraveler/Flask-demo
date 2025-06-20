@@ -1,18 +1,18 @@
-"""Feedback Schema definitions using Pydantic V2"""
+"""使用 Pydantic V2 定义反馈模式"""
 from datetime import datetime
-from pydantic import BaseModel, Field, field_validator, ConfigDict
-from uuid import UUID
+from pydantic import BaseModel, Field, ConfigDict, field_validator
 from typing import Optional
+from ..utils import validate_feedback_rating
 
 class FeedbackBase(BaseModel):
-    """Base schema for Feedback"""
+    """反馈基础模式"""
     id: Optional[int] = Field(
         None,
         description="反馈ID(自动生成)",
         examples=[1],
         exclude=True
     )
-    uuid: Optional[UUID] = Field(
+    uuid: Optional[bytes] = Field(
         None,
         description="反馈UUID(自动生成)",
         examples=["123e4567-e89b-12d3-a456-426614174000"],
@@ -21,13 +21,13 @@ class FeedbackBase(BaseModel):
     order_id: int = Field(
         ...,
         gt=0,
-        description="关联订单ID",
+        description="服务订单ID(关联service_orders.id)",
         examples=[1]
     )
     companion_id: int = Field(
         ...,
         gt=0,
-        description="关联陪护人员ID",
+        description="陪伴者ID(关联companions.id)",
         examples=[1]
     )
     rating: int = Field(
@@ -39,15 +39,19 @@ class FeedbackBase(BaseModel):
     )
     comment: str = Field(
         ...,
-        max_length=1000,
-        description="评论文本",
-        examples=["服务非常好"]
+        description="评论内容"
     )
     created_at: Optional[datetime] = Field(
         None,
         description="创建时间(自动生成)",
         exclude=True
     )
+
+    @field_validator('rating')
+    def validate_rating(cls, v):
+        if not validate_feedback_rating(v):
+            raise ValueError("评分必须在1-5之间")
+        return v
 
     model_config = ConfigDict(
         from_attributes=True,
@@ -59,23 +63,23 @@ class FeedbackBase(BaseModel):
                 "companion_id": 1,
                 "rating": 5,
                 "comment": "服务非常好",
-                "created_at": "2023-01-01T00:00:00"
+                "created_at": "2023-01-01 00:00:00"
             }
         }
     )
 
 class FeedbackCreate(BaseModel):
-    """Request schema for creating a Feedback"""
+    """创建反馈请求模式"""
     order_id: int = Field(
         ...,
         gt=0,
-        description="关联订单ID",
+        description="服务订单ID(关联service_orders.id)",
         examples=[1]
     )
     companion_id: int = Field(
         ...,
         gt=0,
-        description="关联陪护人员ID",
+        description="陪伴者ID(关联companions.id)",
         examples=[1]
     )
     rating: int = Field(
@@ -87,10 +91,15 @@ class FeedbackCreate(BaseModel):
     )
     comment: str = Field(
         ...,
-        max_length=1000,
-        description="评论文本",
+        description="评论内容",
         examples=["服务非常好"]
     )
+
+    @field_validator('rating')
+    def validate_rating(cls, v):
+        if not validate_feedback_rating(v):
+            raise ValueError("评分必须在1-5之间")
+        return v
 
     model_config = ConfigDict(
         from_attributes=True,
@@ -105,7 +114,13 @@ class FeedbackCreate(BaseModel):
     )
 
 class FeedbackRead(FeedbackBase):
-    """Response schema for reading a Feedback"""
+    """读取反馈响应模式"""
+    uuid: Optional[str] = Field(
+        None,
+        description="反馈UUID字符串",
+        examples=["123e4567-e89b-12d3-a456-426614174000"]
+    )
+
     model_config = ConfigDict(
         json_schema_extra={
             "example": {
@@ -115,13 +130,13 @@ class FeedbackRead(FeedbackBase):
                 "companion_id": 1,
                 "rating": 5,
                 "comment": "服务非常好",
-                "created_at": "2023-01-01T00:00:00"
+                "created_at": "2023-01-01 00:00:00"
             }
         }
     )
 
 class FeedbackUpdate(BaseModel):
-    """Request schema for updating a Feedback"""
+    """更新反馈请求模式"""
     rating: Optional[int] = Field(
         None,
         ge=1,
@@ -131,10 +146,15 @@ class FeedbackUpdate(BaseModel):
     )
     comment: Optional[str] = Field(
         None,
-        max_length=1000,
         description="新评论",
         examples=["服务有所改善"]
     )
+
+    @field_validator('rating')
+    def validate_rating(cls, v):
+        if v is not None and not validate_feedback_rating(v):
+            raise ValueError("评分必须在1-5之间")
+        return v
 
     model_config = ConfigDict(
         from_attributes=True,
@@ -147,7 +167,7 @@ class FeedbackUpdate(BaseModel):
     )
 
 class FeedbackDelete(BaseModel):
-    """Request schema for deleting a Feedback"""
+    """删除反馈请求模式"""
     feedback_id: int = Field(
         ...,
         gt=0,
@@ -165,7 +185,7 @@ class FeedbackDelete(BaseModel):
     )
 
 class FeedbackResponse(BaseModel):
-    """Response schema for Feedback operations"""
+    """反馈操作响应模式"""
     success: bool = Field(
         ...,
         description="操作是否成功"
@@ -179,9 +199,10 @@ class FeedbackResponse(BaseModel):
         None,
         description="返回的数据"
     )
-    uuid: Optional[UUID] = Field(
+    uuid: Optional[str] = Field(
         None,
-        description="反馈UUID"
+        description="反馈UUID字符串",
+        examples=["123e4567-e89b-12d3-a456-426614174000"]
     )
     timestamp: datetime = Field(
         default_factory=datetime.now,
@@ -196,10 +217,20 @@ class FeedbackResponse(BaseModel):
                 "message": "反馈更新成功",
                 "data": {
                     "id": 1,
+                    "order_id": 1,
                     "rating": 4
                 },
                 "uuid": "123e4567-e89b-12d3-a456-426614174000",
-                "timestamp": "2023-01-01T00:00:00"
+                "timestamp": "2023-01-01 00:00:00"
             }
         }
     )
+
+__all__ = [
+    "FeedbackBase",
+    "FeedbackCreate",
+    "FeedbackRead",
+    "FeedbackUpdate",
+    "FeedbackDelete",
+    "FeedbackResponse"
+]

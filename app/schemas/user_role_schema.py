@@ -1,19 +1,19 @@
-"""UserRole Schema definitions using Pydantic V2"""
+"""使用 Pydantic V2 定义用户角色模式"""
 from datetime import datetime
 from pydantic import BaseModel, Field, field_validator, ConfigDict
-from uuid import UUID
 from typing import Optional
-from ..utils.validation import validate_user_role, ALLOWED_ROLES
+from ..models import UserRole
+from ..utils import mysql_timestamp, validate_user_role, ALLOWED_ROLES
 
 class UserRoleBase(BaseModel):
-    """Base schema for UserRole"""
+    """用户角色基础模式"""
     id: Optional[int] = Field(
         None,
         description="角色ID(自动生成)",
         examples=[1],
         exclude=True  # 不应出现在创建输入中
     )
-    uuid: Optional[UUID] = Field(
+    uuid: Optional[bytes] = Field(
         None,
         description="角色UUID(自动生成)",
         examples=["123e4567-e89b-12d3-a456-426614174000"],
@@ -31,7 +31,7 @@ class UserRoleBase(BaseModel):
     def validate_role(cls, v):
         """验证角色名称是否有效"""
         if not validate_user_role(v):
-            raise ValueError(f'Invalid user role: {v}. Valid roles are: {ALLOWED_ROLES}')
+            raise ValueError(f'无效的角色名称: {v}。有效角色为: {ALLOWED_ROLES}')
         return v
     
     model_config = ConfigDict(
@@ -46,7 +46,7 @@ class UserRoleBase(BaseModel):
     )
 
 class UserRoleCreate(BaseModel):
-    """Request schema for creating a UserRole"""
+    """创建用户角色请求模式"""
     role_name: str = Field(
         ...,
         min_length=2,
@@ -70,7 +70,7 @@ class UserRoleCreate(BaseModel):
     )
 
 class UserRoleRead(UserRoleBase):
-    """Response schema for reading a UserRole"""
+    """读取用户角色响应模式"""
     model_config = ConfigDict(
         json_schema_extra={
             "example": {
@@ -82,7 +82,7 @@ class UserRoleRead(UserRoleBase):
     )
 
 class UserRoleUpdate(BaseModel):
-    """Request schema for updating a UserRole"""
+    """更新用户角色请求模式"""
     role_name: str = Field(
         ...,
         min_length=2,
@@ -105,7 +105,7 @@ class UserRoleUpdate(BaseModel):
     )
 
 class UserRoleDelete(BaseModel):
-    """Request schema for deleting a UserRole"""
+    """删除用户角色请求模式"""
     role_id: int = Field(
         ...,
         gt=0,
@@ -123,7 +123,7 @@ class UserRoleDelete(BaseModel):
     )
 
 class UserRoleResponse(BaseModel):
-    """Response schema for UserRole operations"""
+    """用户角色操作响应模式"""
     success: bool = Field(
         ...,
         description="操作是否成功"
@@ -137,9 +137,9 @@ class UserRoleResponse(BaseModel):
         None,
         description="返回的数据"
     )
-    uuid: Optional[UUID] = Field(
+    uuid: Optional[str] = Field(
         None,
-        description="角色UUID"
+        description="角色UUID字符串形式"
     )
     timestamp: datetime = Field(
         default_factory=datetime.now,
@@ -157,7 +157,57 @@ class UserRoleResponse(BaseModel):
                     "role_name": "admin"
                 },
                 "uuid": "123e4567-e89b-12d3-a456-426614174000",
-                "timestamp": "2023-01-01T00:00:00"
+                "timestamp": "2023-01-01 00:00:00"
             }
         }
     )
+
+class UserRoleListResponse(BaseModel):
+    """批量查询用户角色响应模式"""
+    success: bool = Field(True, description="操作是否成功")
+    data: list[UserRoleRead] = Field(..., description="用户角色列表数据")
+    count: int = Field(..., description="返回的记录数")
+    timestamp: datetime = Field(default_factory=mysql_timestamp, description="响应时间戳")
+    
+    @classmethod
+    def from_queryset(cls, queryset: list[UserRole]):
+        """直接从查询集合构造响应"""
+        return cls(
+            data=queryset,
+            count=len(queryset)
+        )
+
+class UserRolePartialUpdate(BaseModel):
+    """部分更新用户角色模式"""
+    role_name: Optional[str] = Field(
+        None,
+        min_length=2,
+        max_length=20,
+        description="新角色名称",
+        examples=["super_admin"]
+    )
+    
+    @field_validator('role_name')
+    def validate_role_update(cls, v):
+        """验证角色名称"""
+        if v is not None:
+            return UserRoleBase.validate_role(v)
+        return v
+
+class UserRoleQueryParams(BaseModel):
+    """查询用户角色参数模式"""
+    role_name: Optional[str] = Field(None, description="按角色名称筛选")
+    page: int = Field(1, ge=1, description="页码")
+    per_page: int = Field(10, ge=1, le=100, description="每页数量")
+
+__all__ = [
+    "UserRoleBase",
+    "UserRoleCreate",
+    "UserRoleRead",
+    "UserRoleUpdate",
+    "UserRoleDelete",
+    "UserRoleResponse",
+    "UserRoleListResponse",
+    "UserRolePartialUpdate",
+    "UserRoleQueryParams"
+]

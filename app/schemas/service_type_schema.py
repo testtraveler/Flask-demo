@@ -3,7 +3,7 @@ from datetime import datetime
 from pydantic import BaseModel, Field, field_validator, ConfigDict
 from uuid import UUID
 from typing import Optional
-from ..utils.validation import validate_service_type
+from ..utils import validate_service_type
 
 class ServiceTypeBase(BaseModel):
     """Base schema for ServiceType"""
@@ -13,7 +13,7 @@ class ServiceTypeBase(BaseModel):
         examples=[1],
         exclude=True
     )
-    uuid: Optional[UUID] = Field(
+    uuid: Optional[bytes] = Field(
         None,
         description="服务类型UUID(自动生成)",
         examples=["123e4567-e89b-12d3-a456-426614174000"],
@@ -161,7 +161,7 @@ class ServiceTypeResponse(BaseModel):
         None,
         description="返回的数据"
     )
-    uuid: Optional[UUID] = Field(
+    uuid: Optional[str] = Field(
         None,
         description="服务类型UUID"
     )
@@ -181,7 +181,16 @@ class ServiceTypeResponse(BaseModel):
                     "name": "日常陪伴"
                 },
                 "uuid": "123e4567-e89b-12d3-a456-426614174000",
-                "timestamp": "2023-01-01T00:00:00"
+                "timestamp": "2023-01-01 00:00:00"
             }
         }
     )
+
+__all__ = [
+    'ServiceTypeBase',
+    'ServiceTypeCreate',
+    'ServiceTypeRead',
+    'ServiceTypeUpdate',
+    'ServiceTypeDelete',
+    'ServiceTypeResponse'
+]

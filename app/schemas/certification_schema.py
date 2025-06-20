@@ -1,20 +1,19 @@
-"""Certification Schema definitions using Pydantic V2"""
+"""使用 Pydantic V2 定义证书模式"""
 from datetime import datetime
 from pydantic import BaseModel, Field, ConfigDict
-from uuid import UUID
-from typing import Optional
+from typing import Optional, Union
 
 class CertificationBase(BaseModel):
-    """Base schema for Certification"""
+    """证书基础模式"""
     id: Optional[int] = Field(
         None,
-        description="认证ID(自动生成)",
+        description="证书ID(自动生成)",
         examples=[1],
         exclude=True
     )
-    uuid: Optional[UUID] = Field(
+    uuid: Optional[bytes] = Field(
         None,
-        description="认证UUID(自动生成)",
+        description="证书UUID(自动生成)",
         examples=["123e4567-e89b-12d3-a456-426614174000"],
         exclude=True
     )
@@ -22,13 +21,13 @@ class CertificationBase(BaseModel):
         ...,
         min_length=2,
         max_length=100,
-        description="认证名称",
+        description="证书名称",
         examples=["高级护理认证"]
     )
     description: Optional[str] = Field(
         None,
         max_length=255,
-        description="认证描述",
+        description="证书描述",
         examples=["具备高级护理技能的认证"]
     )
 
@@ -45,18 +44,18 @@ class CertificationBase(BaseModel):
     )
 
 class CertificationCreate(BaseModel):
-    """Request schema for creating a Certification"""
+    """创建证书请求模式"""
     name: str = Field(
         ...,
         min_length=2,
         max_length=100,
-        description="认证名称",
+        description="证书名称",
         examples=["高级护理认证"]
     )
     description: Optional[str] = Field(
         None,
         max_length=255,
-        description="认证描述",
+        description="证书描述",
         examples=["具备高级护理技能的认证"]
     )
 
@@ -71,7 +70,13 @@ class CertificationCreate(BaseModel):
     )
 
 class CertificationRead(CertificationBase):
-    """Response schema for reading a Certification"""
+    """读取证书响应模式"""
+    uuid: Optional[str] = Field(
+        None,
+        description="证书UUID字符串",
+        examples=["123e4567-e89b-12d3-a456-426614174000"]
+    )
+
     model_config = ConfigDict(
         json_schema_extra={
             "example": {
@@ -84,18 +89,18 @@ class CertificationRead(CertificationBase):
     )
 
 class CertificationUpdate(BaseModel):
-    """Request schema for updating a Certification"""
+    """更新证书请求模式"""
     name: Optional[str] = Field(
         None,
         min_length=2,
         max_length=100,
-        description="新认证名称",
+        description="新证书名称",
         examples=["高级护理认证"]
     )
     description: Optional[str] = Field(
         None,
         max_length=255,
-        description="新认证描述",
+        description="新证书描述",
         examples=["具备高级护理技能的认证"]
     )
 
@@ -110,11 +115,11 @@ class CertificationUpdate(BaseModel):
     )
 
 class CertificationDelete(BaseModel):
-    """Request schema for deleting a Certification"""
+    """删除证书请求模式"""
     certification_id: int = Field(
         ...,
         gt=0,
-        description="要删除的认证ID",
+        description="要删除的证书ID",
         examples=[1]
     )
     
@@ -128,7 +133,7 @@ class CertificationDelete(BaseModel):
     )
 
 class CertificationResponse(BaseModel):
-    """Response schema for Certification operations"""
+    """证书操作响应模式"""
     success: bool = Field(
         ...,
         description="操作是否成功"
@@ -142,9 +147,10 @@ class CertificationResponse(BaseModel):
         None,
         description="返回的数据"
     )
-    uuid: Optional[UUID] = Field(
+    uuid: Optional[str] = Field(
         None,
-        description="认证UUID"
+        description="证书UUID字符串",
+        examples=["123e4567-e89b-12d3-a456-426614174000"]
     )
     timestamp: datetime = Field(
         default_factory=datetime.now,
@@ -156,7 +162,7 @@ class CertificationResponse(BaseModel):
         json_schema_extra={
             "example": {
                 "success": True,
-                "message": "认证创建成功",
+                "message": "证书创建成功",
                 "data": {
                     "id": 1,
                     "name": "高级护理认证"
@@ -166,3 +172,12 @@ class CertificationResponse(BaseModel):
             }
         }
     )
+
+__all__ = [
+    "CertificationBase",
+    "CertificationCreate",
+    "CertificationRead",
+    "CertificationUpdate",
+    "CertificationDelete",
+    "CertificationResponse"
+]

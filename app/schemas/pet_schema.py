@@ -1,18 +1,17 @@
-"""Pet Schema definitions using Pydantic V2"""
+"""使用 Pydantic V2 定义宠物模式"""
 from datetime import datetime
 from pydantic import BaseModel, Field, ConfigDict
-from uuid import UUID
 from typing import Optional
 
 class PetBase(BaseModel):
-    """Base schema for Pet"""
+    """宠物基础模式"""
     id: Optional[int] = Field(
         None,
         description="宠物ID(自动生成)",
         examples=[1],
         exclude=True
     )
-    uuid: Optional[UUID] = Field(
+    uuid: Optional[bytes] = Field(
         None,
         description="宠物UUID(自动生成)",
         examples=["123e4567-e89b-12d3-a456-426614174000"],
@@ -21,7 +20,7 @@ class PetBase(BaseModel):
     owner_id: int = Field(
         ...,
         gt=0,
-        description="主人用户ID",
+        description="主人用户ID(关联users.id)",
         examples=[1]
     )
     name: str = Field(
@@ -39,7 +38,6 @@ class PetBase(BaseModel):
     )
     special_notes: Optional[str] = Field(
         None,
-        max_length=500,
         description="特殊说明",
         examples=["对花生过敏"]
     )
@@ -59,11 +57,11 @@ class PetBase(BaseModel):
     )
 
 class PetCreate(BaseModel):
-    """Request schema for creating a Pet"""
+    """创建宠物请求模式"""
     owner_id: int = Field(
         ...,
         gt=0,
-        description="主人用户ID",
+        description="主人用户ID(关联users.id)",
         examples=[1]
     )
     name: str = Field(
@@ -81,7 +79,6 @@ class PetCreate(BaseModel):
     )
     special_notes: Optional[str] = Field(
         None,
-        max_length=500,
         description="特殊说明",
         examples=["对花生过敏"]
     )
@@ -99,7 +96,13 @@ class PetCreate(BaseModel):
     )
 
 class PetRead(PetBase):
-    """Response schema for reading a Pet"""
+    """读取宠物响应模式"""
+    uuid: Optional[str] = Field(
+        None,
+        description="宠物UUID字符串",
+        examples=["123e4567-e89b-12d3-a456-426614174000"]
+    )
+
     model_config = ConfigDict(
         json_schema_extra={
             "example": {
@@ -114,7 +117,7 @@ class PetRead(PetBase):
     )
 
 class PetUpdate(BaseModel):
-    """Request schema for updating a Pet"""
+    """更新宠物请求模式"""
     name: Optional[str] = Field(
         None,
         min_length=2,
@@ -130,7 +133,6 @@ class PetUpdate(BaseModel):
     )
     special_notes: Optional[str] = Field(
         None,
-        max_length=500,
         description="新特殊说明",
         examples=["对牛奶过敏"]
     )
@@ -147,7 +149,7 @@ class PetUpdate(BaseModel):
     )
 
 class PetDelete(BaseModel):
-    """Request schema for deleting a Pet"""
+    """删除宠物请求模式"""
     pet_id: int = Field(
         ...,
         gt=0,
@@ -165,7 +167,7 @@ class PetDelete(BaseModel):
     )
 
 class PetResponse(BaseModel):
-    """Response schema for Pet operations"""
+    """宠物操作响应模式"""
     success: bool = Field(
         ...,
         description="操作是否成功"
@@ -179,9 +181,10 @@ class PetResponse(BaseModel):
         None,
         description="返回的数据"
     )
-    uuid: Optional[UUID] = Field(
+    uuid: Optional[str] = Field(
         None,
-        description="宠物UUID"
+        description="宠物UUID字符串",
+        examples=["123e4567-e89b-12d3-a456-426614174000"]
     )
     timestamp: datetime = Field(
         default_factory=datetime.now,
@@ -196,10 +199,20 @@ class PetResponse(BaseModel):
                 "message": "宠物创建成功",
                 "data": {
                     "id": 1,
-                    "name": "豆豆"
+                    "name": "豆豆",
+                    "pet_type": "dog"
                 },
                 "uuid": "123e4567-e89b-12d3-a456-426614174000",
                 "timestamp": "2023-01-01T00:00:00"
             }
         }
     )
+
+__all__ = [
+    "PetBase",
+    "PetCreate",
+    "PetRead",
+    "PetUpdate",
+    "PetDelete",
+    "PetResponse"
+]

@@ -1,19 +1,18 @@
-"""Location Schema definitions using Pydantic V2"""
+"""使用 Pydantic V2 定义位置模式"""
 from datetime import datetime
 from pydantic import BaseModel, Field, field_validator, ConfigDict
-from uuid import UUID
 from typing import Optional
 from ..utils.validation import validate_coordinates
 
 class LocationBase(BaseModel):
-    """Base schema for Location"""
+    """位置基础模式"""
     id: Optional[int] = Field(
         None,
         description="位置ID(自动生成)",
         examples=[1],
         exclude=True
     )
-    uuid: Optional[UUID] = Field(
+    uuid: Optional[bytes] = Field(
         None,
         description="位置UUID(自动生成)",
         examples=["123e4567-e89b-12d3-a456-426614174000"],
@@ -22,27 +21,27 @@ class LocationBase(BaseModel):
     user_id: int = Field(
         ...,
         gt=0,
-        description="关联用户ID",
+        description="关联用户ID(关联users.id)",
         examples=[1]
     )
     order_id: Optional[int] = Field(
         None,
         gt=0,
-        description="关联订单ID(可选)",
+        description="关联订单ID(关联service_orders.id)",
         examples=[1]
     )
     latitude: float = Field(
         ...,
         ge=-90,
         le=90,
-        description="纬度(-90到90)",
+        description="纬度(-90到90,精度6位小数)",
         examples=[39.9042]
     )
     longitude: float = Field(
         ...,
         ge=-180,
         le=180,
-        description="经度(-180到180)",
+        description="经度(-180到180,精度6位小数)",
         examples=[116.4074]
     )
     recorded_at: Optional[datetime] = Field(
@@ -57,7 +56,7 @@ class LocationBase(BaseModel):
             v if field.name == 'latitude' else 0,
             v if field.name == 'longitude' else 0
         ):
-            raise ValueError(f'Invalid {field.name} value')
+            raise ValueError(f'无效的{field.name}值')
         return v
 
     model_config = ConfigDict(
@@ -76,31 +75,31 @@ class LocationBase(BaseModel):
     )
 
 class LocationCreate(BaseModel):
-    """Request schema for creating a Location"""
+    """创建位置请求模式"""
     user_id: int = Field(
         ...,
         gt=0,
-        description="关联用户ID",
+        description="关联用户ID(关联users.id)",
         examples=[1]
     )
     order_id: Optional[int] = Field(
         None,
         gt=0,
-        description="关联订单ID(可选)",
+        description="关联订单ID(关联service_orders.id)",
         examples=[1]
     )
     latitude: float = Field(
         ...,
         ge=-90,
         le=90,
-        description="纬度(-90到90)",
+        description="纬度(-90到90,精度6位小数)",
         examples=[39.9042]
     )
     longitude: float = Field(
         ...,
         ge=-180,
         le=180,
-        description="经度(-180到180)",
+        description="经度(-180到180,精度6位小数)",
         examples=[116.4074]
     )
 
@@ -110,7 +109,7 @@ class LocationCreate(BaseModel):
             v if field.name == 'latitude' else 0,
             v if field.name == 'longitude' else 0
         ):
-            raise ValueError(f'Invalid {field.name} value')
+            raise ValueError(f'无效的{field.name}值')
         return v
 
     model_config = ConfigDict(
@@ -126,7 +125,13 @@ class LocationCreate(BaseModel):
     )
 
 class LocationRead(LocationBase):
-    """Response schema for reading a Location"""
+    """读取位置响应模式"""
+    uuid: Optional[str] = Field(
+        None,
+        description="位置UUID字符串",
+        examples=["123e4567-e89b-12d3-a456-426614174000"]
+    )
+
     model_config = ConfigDict(
         json_schema_extra={
             "example": {
@@ -142,19 +147,19 @@ class LocationRead(LocationBase):
     )
 
 class LocationUpdate(BaseModel):
-    """Request schema for updating a Location"""
+    """更新位置请求模式"""
     latitude: Optional[float] = Field(
         None,
         ge=-90,
         le=90,
-        description="新纬度",
+        description="新纬度(-90到90,精度6位小数)",
         examples=[39.9130]
     )
     longitude: Optional[float] = Field(
         None,
         ge=-180,
         le=180,
-        description="新经度",
+        description="新经度(-180到180,精度6位小数)",
         examples=[116.3903]
     )
 
@@ -164,7 +169,7 @@ class LocationUpdate(BaseModel):
             v if field.name == 'latitude' else 0,
             v if field.name == 'longitude' else 0
         ):
-            raise ValueError(f'Invalid {field.name} value')
+            raise ValueError(f'无效的{field.name}值')
         return v
 
     model_config = ConfigDict(
@@ -178,7 +183,7 @@ class LocationUpdate(BaseModel):
     )
 
 class LocationDelete(BaseModel):
-    """Request schema for deleting a Location"""
+    """删除位置请求模式"""
     location_id: int = Field(
         ...,
         gt=0,
@@ -196,7 +201,7 @@ class LocationDelete(BaseModel):
     )
 
 class LocationResponse(BaseModel):
-    """Response schema for Location operations"""
+    """位置操作响应模式"""
     success: bool = Field(
         ...,
         description="操作是否成功"
@@ -210,9 +215,10 @@ class LocationResponse(BaseModel):
         None,
         description="返回的数据"
     )
-    uuid: Optional[UUID] = Field(
+    uuid: Optional[str] = Field(
         None,
-        description="位置UUID"
+        description="位置UUID字符串",
+        examples=["123e4567-e89b-12d3-a456-426614174000"]
     )
     timestamp: datetime = Field(
         default_factory=datetime.now,
@@ -224,14 +230,24 @@ class LocationResponse(BaseModel):
         json_schema_extra={
             "example": {
                 "success": True,
-                "message": "位置更新成功",
+                "message": "位置创建成功",
                 "data": {
                     "id": 1,
-                    "latitude": 39.9130,
-                    "longitude": 116.3903
+                    "user_id": 1,
+                    "latitude": 39.9042,
+                    "longitude": 116.4074
                 },
                 "uuid": "123e4567-e89b-12d3-a456-426614174000",
                 "timestamp": "2023-01-01T00:00:00"
             }
         }
     )
+
+__all__ = [
+    'LocationBase',
+    'LocationCreate',
+    'LocationRead',
+    'LocationUpdate',
+    'LocationDelete',
+    'LocationResponse'
+]

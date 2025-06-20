@@ -1,19 +1,18 @@
-"""DeviceRegistry Schema definitions using Pydantic V2"""
+"""使用 Pydantic V2 定义设备注册模式"""
 from datetime import datetime
-from pydantic import BaseModel, Field, field_validator, ConfigDict
-from uuid import UUID
+from pydantic import BaseModel, Field, ConfigDict, field_validator
 from typing import Optional
-from ..utils.validation import validate_mac_address
+from ..utils import validate_mac_address
 
 class DeviceRegistryBase(BaseModel):
-    """Base schema for DeviceRegistry"""
+    """设备注册基础模式"""
     id: Optional[int] = Field(
         None,
         description="设备ID(自动生成)",
         examples=[1],
         exclude=True
     )
-    uuid: Optional[UUID] = Field(
+    uuid: Optional[bytes] = Field(
         None,
         description="设备UUID(自动生成)",
         examples=["123e4567-e89b-12d3-a456-426614174000"],
@@ -22,7 +21,7 @@ class DeviceRegistryBase(BaseModel):
     user_id: int = Field(
         ...,
         gt=0,
-        description="关联用户ID",
+        description="用户ID(关联users.id)",
         examples=[1]
     )
     device_type: str = Field(
@@ -53,11 +52,10 @@ class DeviceRegistryBase(BaseModel):
         description="最后活跃时间"
     )
 
-
     @field_validator('mac_address')
     def validate_mac(cls, v):
         if not validate_mac_address(v):
-            raise ValueError('Invalid MAC address format (e.g. 00:1A:2B:3C:4D:5E)')
+            raise ValueError('无效的MAC地址格式(如: 00:1A:2B:3C:4D:5E)')
         return v
 
     model_config = ConfigDict(
@@ -77,11 +75,11 @@ class DeviceRegistryBase(BaseModel):
     )
 
 class DeviceRegistryCreate(BaseModel):
-    """Request schema for creating a DeviceRegistry"""
+    """创建设备注册请求模式"""
     user_id: int = Field(
         ...,
         gt=0,
-        description="关联用户ID",
+        description="用户ID(关联users.id)",
         examples=[1]
     )
     device_type: str = Field(
@@ -102,7 +100,7 @@ class DeviceRegistryCreate(BaseModel):
     @field_validator('mac_address')
     def validate_mac(cls, v):
         if not validate_mac_address(v):
-            raise ValueError('Invalid MAC address format (e.g. 00:1A:2B:3C:4D:5E)')
+            raise ValueError('无效的MAC地址格式(如: 00:1A:2B:3C:4D:5E)')
         return v
 
     model_config = ConfigDict(
@@ -117,7 +115,13 @@ class DeviceRegistryCreate(BaseModel):
     )
 
 class DeviceRegistryRead(DeviceRegistryBase):
-    """Response schema for reading a DeviceRegistry"""
+    """读取设备注册响应模式"""
+    uuid: Optional[str] = Field(
+        None,
+        description="设备UUID字符串",
+        examples=["123e4567-e89b-12d3-a456-426614174000"]
+    )
+
     model_config = ConfigDict(
         json_schema_extra={
             "example": {
@@ -134,7 +138,7 @@ class DeviceRegistryRead(DeviceRegistryBase):
     )
 
 class DeviceRegistryUpdate(BaseModel):
-    """Request schema for updating a DeviceRegistry"""
+    """更新设备注册请求模式"""
     device_type: Optional[str] = Field(
         None,
         min_length=2,
@@ -158,7 +162,7 @@ class DeviceRegistryUpdate(BaseModel):
     )
 
 class DeviceRegistryDelete(BaseModel):
-    """Request schema for deleting a DeviceRegistry"""
+    """删除设备注册请求模式"""
     device_id: int = Field(
         ...,
         gt=0,
@@ -176,7 +180,7 @@ class DeviceRegistryDelete(BaseModel):
     )
 
 class DeviceRegistryResponse(BaseModel):
-    """Response schema for DeviceRegistry operations"""
+    """设备注册操作响应模式"""
     success: bool = Field(
         ...,
         description="操作是否成功"
@@ -190,9 +194,10 @@ class DeviceRegistryResponse(BaseModel):
         None,
         description="返回的数据"
     )
-    uuid: Optional[UUID] = Field(
+    uuid: Optional[str] = Field(
         None,
-        description="设备UUID"
+        description="设备UUID字符串",
+        examples=["123e4567-e89b-12d3-a456-426614174000"]
     )
     timestamp: datetime = Field(
         default_factory=datetime.now,
@@ -214,3 +219,12 @@ class DeviceRegistryResponse(BaseModel):
             }
         }
     )
+
+__all__ = [
+    'DeviceRegistryBase',
+    'DeviceRegistryCreate',
+    'DeviceRegistryRead',
+    'DeviceRegistryUpdate',
+    'DeviceRegistryDelete',
+    'DeviceRegistryResponse'
+]

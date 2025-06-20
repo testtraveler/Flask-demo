@@ -4,6 +4,7 @@ from datetime import datetime
 from .response import APIResponse
 
 ALLOWED_ROLES = ['admin', 'customer', 'companion', 'family']
+ALLOWED_ORDER_STATUS = ['pending','matched', 'in_progress', 'completed', 'cancelled', 'failed']
 
 def validate_phone_number(phone: str) -> bool:
     """验证手机号格式"""
@@ -79,7 +80,7 @@ def validate_mac_address(mac_address: str) -> bool:
 
 def validate_order_status(status: str) -> bool:
     """验证订单状态"""
-    status_list = ['pending', 'matched', 'in_progress', 'completed', 'cancelled', 'failed']
+    status_list = ALLOWED_ORDER_STATUS
     return status in status_list
 
 def validate_user_role(role_name: str) -> bool:

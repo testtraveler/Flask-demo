@@ -1,19 +1,18 @@
-"""ServiceOrder Schema definitions using Pydantic V2"""
+"""使用 Pydantic V2 定义服务订单模式"""
 from datetime import datetime
 from pydantic import BaseModel, Field, field_validator, ConfigDict
-from uuid import UUID
 from typing import Optional
 from ..utils.validation import validate_order_time
 
 class ServiceOrderBase(BaseModel):
-    """Base schema for ServiceOrder"""
+    """服务订单基础模式"""
     id: Optional[int] = Field(
         None,
         description="订单ID(自动生成)",
         examples=[1],
         exclude=True
     )
-    uuid: Optional[UUID] = Field(
+    uuid: Optional[bytes] = Field(
         None,
         description="订单UUID(自动生成)",
         examples=["123e4567-e89b-12d3-a456-426614174000"],
@@ -22,25 +21,25 @@ class ServiceOrderBase(BaseModel):
     customer_id: int = Field(
         ...,
         gt=0,
-        description="客户ID",
+        description="客户ID(关联users.id)",
         examples=[1]
     )
     companion_id: int = Field(
         ...,
         gt=0,
-        description="陪伴者ID",
+        description="陪伴者ID(关联companions.id)",
         examples=[2]
     )
     service_type_id: int = Field(
         ...,
         gt=0,
-        description="服务类型ID",
+        description="服务类型ID(关联service_types.id)",
         examples=[1]
     )
     order_status_id: int = Field(
         ...,
         gt=0,
-        description="订单状态ID",
+        description="订单状态ID(关联order_statuses.id)",
         examples=[1]
     )
     scheduled_time: datetime = Field(
@@ -51,7 +50,7 @@ class ServiceOrderBase(BaseModel):
         ...,
         ge=30,
         le=480,
-        description="服务时长(分钟)",
+        description="服务时长(分钟,30-480)",
         examples=[60]
     )
     address: str = Field(
@@ -65,11 +64,16 @@ class ServiceOrderBase(BaseModel):
         description="创建时间(自动生成)",
         exclude=True
     )
+    completed_at: Optional[datetime] = Field(
+        None,
+        description="完成时间",
+        exclude=True
+    )
 
     @field_validator('scheduled_time')
     def validate_future_time(cls, v):
         if not validate_order_time(v):
-            raise ValueError('Scheduled time must be in the future')
+            raise ValueError('预定时间必须是将来的时间')
         return v
 
     model_config = ConfigDict(
@@ -85,35 +89,36 @@ class ServiceOrderBase(BaseModel):
                 "scheduled_time": "2023-01-01T10:00:00",
                 "duration_minutes": 60,
                 "address": "北京市朝阳区XX街道123号",
-                "created_at": "2023-01-01T00:00:00"
+                "created_at": "2023-01-01T00:00:00",
+                "completed_at": None
             }
         }
     )
 
 class ServiceOrderCreate(BaseModel):
-    """Request schema for creating a ServiceOrder"""
+    """创建服务订单请求模式"""
     customer_id: int = Field(
         ...,
         gt=0,
-        description="客户ID",
+        description="客户ID(关联users.id)",
         examples=[1]
     )
     companion_id: int = Field(
         ...,
         gt=0,
-        description="陪伴者ID",
+        description="陪伴者ID(关联companions.id)",
         examples=[2]
     )
     service_type_id: int = Field(
         ...,
         gt=0,
-        description="服务类型ID",
+        description="服务类型ID(关联service_types.id)",
         examples=[1]
     )
     order_status_id: int = Field(
         ...,
         gt=0,
-        description="订单状态ID",
+        description="订单状态ID(关联order_statuses.id)",
         examples=[1]
     )
     scheduled_time: datetime = Field(
@@ -124,7 +129,7 @@ class ServiceOrderCreate(BaseModel):
         ...,
         ge=30,
         le=480,
-        description="服务时长(分钟)",
+        description="服务时长(分钟,30-480)",
         examples=[60]
     )
     address: str = Field(
@@ -137,7 +142,7 @@ class ServiceOrderCreate(BaseModel):
     @field_validator('scheduled_time')
     def validate_future_time(cls, v):
         if not validate_order_time(v):
-            raise ValueError('Scheduled time must be in the future')
+            raise ValueError('预定时间必须是将来的时间')
         return v
 
     model_config = ConfigDict(
@@ -156,7 +161,13 @@ class ServiceOrderCreate(BaseModel):
     )
 
 class ServiceOrderRead(ServiceOrderBase):
-    """Response schema for reading a ServiceOrder"""
+    """读取服务订单响应模式"""
+    uuid: Optional[str] = Field(
+        None,
+        description="订单UUID字符串",
+        examples=["123e4567-e89b-12d3-a456-426614174000"]
+    )
+
     model_config = ConfigDict(
         json_schema_extra={
             "example": {
@@ -169,29 +180,30 @@ class ServiceOrderRead(ServiceOrderBase):
                 "scheduled_time": "2023-01-01T10:00:00",
                 "duration_minutes": 60,
                 "address": "北京市朝阳区XX街道123号",
-                "created_at": "2023-01-01T00:00:00"
+                "created_at": "2023-01-01T00:00:00",
+                "completed_at": None
             }
         }
     )
 
 class ServiceOrderUpdate(BaseModel):
-    """Request schema for updating a ServiceOrder"""
+    """更新服务订单请求模式"""
     companion_id: Optional[int] = Field(
         None,
         gt=0,
-        description="新陪伴者ID",
+        description="新陪伴者ID(关联companions.id)",
         examples=[3]
     )
     service_type_id: Optional[int] = Field(
         None,
         gt=0,
-        description="新服务类型ID",
+        description="新服务类型ID(关联service_types.id)",
         examples=[2]
     )
     order_status_id: Optional[int] = Field(
         None,
         gt=0,
-        description="新订单状态ID",
+        description="新订单状态ID(关联order_statuses.id)",
         examples=[2]
     )
     scheduled_time: Optional[datetime] = Field(
@@ -202,7 +214,7 @@ class ServiceOrderUpdate(BaseModel):
         None,
         ge=30,
         le=480,
-        description="新服务时长(分钟)",
+        description="新服务时长(分钟,30-480)",
         examples=[90]
     )
     address: Optional[str] = Field(
@@ -215,7 +227,7 @@ class ServiceOrderUpdate(BaseModel):
     @field_validator('scheduled_time')
     def validate_future_time(cls, v):
         if v is not None and not validate_order_time(v):
-            raise ValueError('Scheduled time must be in the future')
+            raise ValueError('预定时间必须是将来的时间')
         return v
 
     model_config = ConfigDict(
@@ -225,7 +237,7 @@ class ServiceOrderUpdate(BaseModel):
                 "companion_id": 3,
                 "service_type_id": 2,
                 "order_status_id": 2,
-                "scheduled_time": "2023-01-02T14:00:00",
+                "scheduled_time": "2023-01-02T10:00:00",
                 "duration_minutes": 90,
                 "address": "北京市海淀区XX街道456号"
             }
@@ -233,7 +245,7 @@ class ServiceOrderUpdate(BaseModel):
     )
 
 class ServiceOrderDelete(BaseModel):
-    """Request schema for deleting a ServiceOrder"""
+    """删除服务订单请求模式"""
     order_id: int = Field(
         ...,
         gt=0,
@@ -251,7 +263,7 @@ class ServiceOrderDelete(BaseModel):
     )
 
 class ServiceOrderResponse(BaseModel):
-    """Response schema for ServiceOrder operations"""
+    """服务订单操作响应模式"""
     success: bool = Field(
         ...,
         description="操作是否成功"
@@ -265,9 +277,10 @@ class ServiceOrderResponse(BaseModel):
         None,
         description="返回的数据"
     )
-    uuid: Optional[UUID] = Field(
+    uuid: Optional[str] = Field(
         None,
-        description="订单UUID"
+        description="订单UUID字符串",
+        examples=["123e4567-e89b-12d3-a456-426614174000"]
     )
     timestamp: datetime = Field(
         default_factory=datetime.now,
@@ -282,10 +295,21 @@ class ServiceOrderResponse(BaseModel):
                 "message": "订单创建成功",
                 "data": {
                     "id": 1,
-                    "customer_id": 1
+                    "customer_id": 1,
+                    "companion_id": 2,
+                    "scheduled_time": "2023-01-01T10:00:00"
                 },
                 "uuid": "123e4567-e89b-12d3-a456-426614174000",
                 "timestamp": "2023-01-01T00:00:00"
             }
         }
     )
+
+__all__ = [
+    'ServiceOrderBase',
+    'ServiceOrderCreate',
+    'ServiceOrderRead',
+    'ServiceOrderUpdate',
+    'ServiceOrderDelete',
+    'ServiceOrderResponse'
+]
