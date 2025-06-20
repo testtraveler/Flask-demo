@@ -6,7 +6,7 @@ import logging
 load_dotenv()
 
 logging.basicConfig()
-logging.getLogger('sqlalchemy.engine').setLevel(logging.DEBUG)
+logging.getLogger('sqlalchemy.engine').setLevel(logging.INFO)
 
 SQLALCHEMY_DATABASE_URI =os.environ.get('DATABASE_URI')
 engine = create_engine(SQLALCHEMY_DATABASE_URI, echo=False)

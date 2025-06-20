@@ -15,17 +15,17 @@ class Base(DeclarativeBase):
         通过UUID获取实例 (支持字符串或bytes格式)
         示例: User.get_by_uuid(session, "550e8400-e29b-41d4-a716-446655440000")
         """
-        if isinstance(uuid_val, str):
-            try:
+        try:
+            if isinstance(uuid_val, str):
                 uuid_bytes = UUID(uuid_val).bytes
-            except ValueError:
-                return None
-        else:
-            uuid_bytes = uuid_val
-            
-        stmt = select(cls).where(cls.uuid == uuid_bytes)  # type: ignore
-        result = session.execute(stmt)
-        return result.scalars().first()
+            else:
+                uuid_bytes = uuid_val
+                
+            stmt = select(cls).where(cls.uuid == uuid_bytes)  # type: ignore
+            result = session.execute(stmt)
+            return result.scalars().first()
+        except (ValueError, AttributeError):
+            return None
 
     @classmethod
     def get_uuid_str_by_id(cls: Type[T], session, id_val: int) -> Optional[str]:
@@ -40,19 +40,22 @@ class Base(DeclarativeBase):
         return None
     
     @classmethod
-    def get_id_by_uuid_str(cls: Type[T], session, uuid_str_val: str) -> Optional[int]:
+    def get_id_by_uuid(cls: Type[T], session, uuid_val: str | bytes) -> Optional[int]:
         """
-        通过UUID字符串获取ID
-        示例: User.get_id_by_uuid_str(session, "550e8400-e29b-41d4-a716-446655440000")
+        通过UUID获取ID (支持字符串或bytes格式)
+        示例: User.get_id_by_uuid(session, "550e8400-e29b-41d4-a716-446655440000")
         """
         try:
-            uuid_bytes = UUID(uuid_str_val).bytes
-        except ValueError:
+            if isinstance(uuid_val, str):
+                uuid_bytes = UUID(uuid_val).bytes
+            else:
+                uuid_bytes = uuid_val
+                
+            stmt = select(cls.id).where(cls.uuid == uuid_bytes)  # type: ignore
+            result = session.execute(stmt)
+            return result.scalar_one_or_none()
+        except (ValueError, AttributeError):
             return None
-            
-        stmt = select(cls.id).where(cls.uuid == uuid_bytes)  # type: ignore
-        result = session.execute(stmt)
-        return result.scalar_one_or_none()
     
     @classmethod
     def get_uuid_by_id(cls: Type[T], session, id_val: int) -> Optional[bytes]:
@@ -64,15 +67,6 @@ class Base(DeclarativeBase):
         result = session.execute(stmt)
         return result.scalar_one_or_none()
     
-    @classmethod
-    def get_id_by_uuid(cls: Type[T], session, uuid_val: bytes) -> Optional[int]:
-        """
-        通过UUID获取ID
-        示例: User.get_id_by_uuid(session, b'\x55\x0e\x84\x00\xe2\x9b\x41\xd4\xa7\x16\x44\x66\x55\x44\x00\x00')
-        """
-        stmt = select(cls.id).where(cls.uuid == uuid_val)  # type: ignore
-        result = session.execute(stmt)
-        return result.scalar_one_or_none()
 
     @property
     def uuid_str(self) -> str:

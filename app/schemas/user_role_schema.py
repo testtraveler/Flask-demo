@@ -71,6 +71,17 @@ class UserRoleCreate(BaseModel):
 
 class UserRoleRead(UserRoleBase):
     """读取用户角色响应模式"""
+    id: int = Field(..., description="角色ID", examples=[1])
+    uuid: bytes | str = Field(..., description="角色UUID", examples=["123e4567-e89b-12d3-a456-426614174000"])
+    
+    @field_validator('uuid', mode='before')
+    def convert_uuid_to_bytes(cls, v):
+        """确保UUID最终存储为bytes类型"""
+        from uuid import UUID
+        if isinstance(v, str):
+            return UUID(v).bytes
+        return v
+    
     model_config = ConfigDict(
         json_schema_extra={
             "example": {

@@ -44,56 +44,57 @@ class UserRoleService:
         self.db.refresh(role)
         
         return APIResponse.success(
-            data=UserRoleRead.model_validate(role),
+            data=role.to_dict(),
             message="角色创建成功"
         )
 
-    def get_role_by_id(self, role_id: int) -> Optional[UserRoleResponse]:
-        """根据ID获取角色信息
+    def get_role_by_uuid(self, role_uuid: str) -> Optional[UserRoleResponse]:
+        """根据UUID获取角色信息
         
         Args:
-            role_id: 角色ID
+            role_uuid: 角色UUID字符串
             
         Returns:
             包含角色信息的UserRoleResponse或None
         """
-        role = self.db.query(UserRole).filter(UserRole.id == role_id).first()
-        
-        if not role:
+        role_id = UserRole.get_id_by_uuid(self.db, role_uuid)
+        if not role_id:
             return APIResponse.not_found("未找到该角色")
             
-        return APIResponse.success(data=UserRoleRead.model_validate(role))
+        role = self.db.query(UserRole).filter(UserRole.id == role_id).first()
+        return APIResponse.success(data=role.to_dict())
 
     def get_all_roles(self) -> List[UserRoleRead]:
         """获取所有角色列表
         
         Returns:
-            角色列表
+            角色对象列表
         """
         roles = self.db.query(UserRole).all()
         return [UserRoleRead.model_validate(role) for role in roles]
 
-    def update_role(self, role_id: int, role_data: UserRoleUpdate) -> UserRoleResponse:
+    def update_role(self, role_uuid: str, role_data: UserRoleUpdate) -> UserRoleResponse:
         """更新角色信息
         
         Args:
-            role_id: 角色ID
+            role_uuid: 角色UUID字符串
             role_data: 包含更新信息的DTO
             
         Returns:
             包含操作结果的UserRoleResponse
         """
+        role_id = UserRole.get_id_by_uuid(self.db, role_uuid)
+        if not role_id:
+            return APIResponse.not_found("未找到该角色")
+            
         role = self.db.query(UserRole).filter(UserRole.id == role_id).first()
-        
         if not role:
             return APIResponse.not_found("未找到该角色")
             
-        # 验证新角色名称
         if role_data.role_name:
             if not validate_user_role(role_data.role_name):
                 return APIResponse.validation_error("无效的角色名称")
                 
-            # 检查角色名称是否已存在
             existing_role = self.db.query(UserRole).filter(
                 UserRole.role_name == role_data.role_name,
                 UserRole.id != role_id
@@ -108,21 +109,24 @@ class UserRoleService:
         self.db.refresh(role)
         
         return APIResponse.success(
-            data=UserRoleRead.model_validate(role),
+            data=role.to_dict(),
             message="角色更新成功"
         )
 
-    def delete_role(self, role_id: int) -> UserRoleResponse:
+    def delete_role(self, role_uuid: str) -> UserRoleResponse:
         """删除角色
         
         Args:
-            role_id: 角色ID
+            role_uuid: 角色UUID字符串
             
         Returns:
             包含操作结果的UserRoleResponse
         """
+        role_id = UserRole.get_id_by_uuid(self.db, role_uuid)
+        if not role_id:
+            return APIResponse.not_found("未找到该角色")
+            
         role = self.db.query(UserRole).filter(UserRole.id == role_id).first()
-        
         if not role:
             return APIResponse.not_found("未找到该角色")
             
