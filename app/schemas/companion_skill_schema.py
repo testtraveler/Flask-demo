@@ -87,11 +87,15 @@ class CompanionSkillCreate(BaseModel):
 
 class CompanionSkillRead(CompanionSkillBase):
     """读取陪伴者技能响应模式"""
-    uuid: Optional[str] = Field(
-        None,
-        description="技能UUID字符串",
-        examples=["123e4567-e89b-12d3-a456-426614174000"]
-    )
+    uuid: bytes | str = Field(..., description="技能UUID", examples=["123e4567-e89b-12d3-a456-426614174000"])
+
+    @field_validator('uuid', mode='before')
+    def convert_uuid_to_bytes(cls, v):
+        """确保UUID最终存储为bytes类型"""
+        from uuid import UUID
+        if isinstance(v, str):
+            return UUID(v).bytes
+        return v
 
     model_config = ConfigDict(
         json_schema_extra={

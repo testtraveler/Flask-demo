@@ -1,6 +1,6 @@
 """使用 Pydantic V2 定义证书模式"""
 from datetime import datetime
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import BaseModel, Field, ConfigDict, field_validator
 from typing import Optional, Union
 
 class CertificationBase(BaseModel):
@@ -71,11 +71,16 @@ class CertificationCreate(BaseModel):
 
 class CertificationRead(CertificationBase):
     """读取证书响应模式"""
-    uuid: Optional[str] = Field(
-        None,
-        description="证书UUID字符串",
-        examples=["123e4567-e89b-12d3-a456-426614174000"]
-    )
+    id: int = Field(..., description="证书ID", examples=[1])
+    uuid: bytes | str = Field(..., description="证书UUID字符串", examples=["123e4567-e89b-12d3-a456-426614174000"])
+
+    @field_validator('uuid', mode='before')
+    def convert_uuid_to_bytes(cls, v):
+        """确保UUID最终存储为bytes类型"""
+        from uuid import UUID
+        if isinstance(v, str):
+            return UUID(v).bytes
+        return v
 
     model_config = ConfigDict(
         json_schema_extra={

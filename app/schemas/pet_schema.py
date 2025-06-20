@@ -1,6 +1,6 @@
 """使用 Pydantic V2 定义宠物模式"""
 from datetime import datetime
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import BaseModel, Field, ConfigDict, field_validator
 from typing import Optional
 
 class PetBase(BaseModel):
@@ -97,11 +97,17 @@ class PetCreate(BaseModel):
 
 class PetRead(PetBase):
     """读取宠物响应模式"""
-    uuid: Optional[str] = Field(
-        None,
-        description="宠物UUID字符串",
-        examples=["123e4567-e89b-12d3-a456-426614174000"]
-    )
+    id: int = Field(..., description="宠物ID", examples=[1])
+    uuid: bytes | str = Field(..., description="宠物UUID", examples=["123e4567-e89b-12d3-a456-426614174000"])
+
+    @field_validator('uuid', mode='before')
+    def convert_uuid_to_bytes(cls, v):
+        """确保UUID最终存储为bytes类型"""
+        from uuid import UUID
+        if isinstance(v, str):
+            return UUID(v).bytes
+        return v
+    
 
     model_config = ConfigDict(
         json_schema_extra={
