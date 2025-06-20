@@ -128,10 +128,48 @@ flask run
 python -m unittest tests.test_models.test_alert
 ```
 
-## 贡献指南
+## 层级设计
 
-欢迎贡献！请遵循以下步骤：
-1. Fork 项目仓库
-2. 创建特性分支
-3. 提交更改
-4. 创建Pull Request
+
+1. Database (数据存储层)
+
+    职责：纯数据库表结构和SQL操作，由ORM（如SQLAlchemy）自动映射。
+
+2. Model (数据模型层)
+
+    职责：封装数据库表的Python对象表示，处理数据完整性和基础验证。
+3. Schema (数据交换层)
+
+    职责：定义API请求/响应的数据结构，隔离外部世界与内部模型。
+   （使用Pydantic）
+
+4. Controller (业务逻辑层)
+
+    职责：处理核心业务逻辑，协调Model和外部服务。
+        处理业务规则（如默认角色分配）。
+        调用外部服务（如密码哈希、短信验证）。
+        不直接处理HTTP。
+
+5. Route (API端点层)
+
+    职责：定义HTTP路由，调用Controller，返回标准化响应。
+    FastAPI
+        仅处理HTTP相关逻辑（状态码、异常包装）。
+        依赖注入（如数据库会话）。
+
+6. API (接口表现层)
+
+    职责：对外暴露的API规范（OpenAPI/Swagger文档），由Route层自动生成。
+        通过FastAPI的 router 和 response_model 自动生成文档。
+
+
+层级依赖关系
+
+flowchart LR
+  API --> Route --> Controller --> Model --> Database
+  Schema --> Controller
+  Schema --> Route
+
+    单向依赖：高层可依赖低层，反之禁止（如Model不感知Controller）。
+    Schema为中心：隔离输入/输出与内部Model。
+    Controller为核心：协调业务逻辑，但不耦合HTTP或数据库细节。

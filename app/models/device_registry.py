@@ -14,14 +14,14 @@ class DeviceRegistry(Base):
     "设备注册Model"
     __tablename__ = 'device_registry'
 
-    id: Mapped[int] = mapped_column(BIGINT(unsigned=True), primary_key=True, autoincrement=True)
-    uuid: Mapped[bytes] = mapped_column(BINARY(16), unique=True, default=lambda: uuid7().bytes)
-    user_id: Mapped[int] = mapped_column(BIGINT(unsigned=True), ForeignKey('users.id', ondelete='CASCADE'), unique=True, nullable=False)
-    device_type: Mapped[str] = mapped_column(VARCHAR(20), nullable=False)
-    mac_address: Mapped[str] = mapped_column(VARCHAR(17), unique=True, nullable=False)
-    is_active: Mapped[bool] = mapped_column(BOOLEAN, default=True, nullable=False)
-    registered_at: Mapped[datetime] = mapped_column(TIMESTAMP, default=mysql_timestamp(), nullable=False)
-    last_active: Mapped[datetime] = mapped_column(TIMESTAMP)
+    id: Mapped[int] = mapped_column(BIGINT(unsigned=True), primary_key=True, autoincrement=True, comment='设备ID')
+    uuid: Mapped[bytes] = mapped_column(BINARY(16), unique=True, default=lambda: uuid7().bytes, comment='设备UUID')
+    user_id: Mapped[int] = mapped_column(BIGINT(unsigned=True), ForeignKey('users.id', ondelete='CASCADE'), unique=True, nullable=False, comment='用户ID(关联users.id)')
+    device_type: Mapped[str] = mapped_column(VARCHAR(20), nullable=False, comment='设备类型')
+    mac_address: Mapped[str] = mapped_column(VARCHAR(17), unique=True, nullable=False, comment='MAC地址')
+    is_active: Mapped[bool] = mapped_column(BOOLEAN, default=True, nullable=False, comment='是否激活')
+    registered_at: Mapped[datetime] = mapped_column(TIMESTAMP, default=mysql_timestamp(), nullable=False, comment='注册时间')
+    last_active: Mapped[datetime] = mapped_column(TIMESTAMP, comment='最后活跃时间')
 
     user = relationship('User', back_populates='devices')
     health_metrics = relationship('HealthMetric', back_populates='device')
@@ -39,5 +39,8 @@ class DeviceRegistry(Base):
         return mac_address
 
     def __repr__(self):
-        return f'<Device {self.device_type}>'
+        return (f'<Device {self.id} uuid={self.uuid_str(self.uuid)}'
+                f'user_id={self.user_id} device_type={self.device_type}'
+                f'mac_address={self.mac_address} is_active={self.is_active}'
+                f'registered_at={self.registered_at} last_active={self.last_active}>')
     

@@ -12,16 +12,16 @@ class Location(Base):
     "实时位置Model"
     __tablename__ = 'locations'
 
-    id: Mapped[int] = mapped_column(BIGINT(unsigned=True), primary_key=True, autoincrement=True)
-    uuid: Mapped[bytes] = mapped_column(BINARY(16), unique=True, default=lambda: uuid7().bytes)
-    user_id: Mapped[int] = mapped_column(BIGINT(unsigned=True), ForeignKey('users.id', ondelete='CASCADE'), unique=True, nullable=False)
-    order_id: Mapped[int] = mapped_column(BIGINT(unsigned=True), ForeignKey('service_orders.id', ondelete='CASCADE'), unique=True, nullable=True)
-    latitude: Mapped[float] = mapped_column(DECIMAL(9, 6), nullable=False)
-    longitude: Mapped[float] = mapped_column(DECIMAL(9, 6), nullable=False)
-    recorded_at: Mapped[datetime] = mapped_column(TIMESTAMP, server_default=mysql_timestamp())
+    id: Mapped[int] = mapped_column(BIGINT(unsigned=True), primary_key=True, autoincrement=True, comment='实时位置ID')
+    uuid: Mapped[bytes] = mapped_column(BINARY(16), unique=True, default=lambda: uuid7().bytes, comment='实时位置UUID')
+    user_id: Mapped[int] = mapped_column(BIGINT(unsigned=True), ForeignKey('users.id', ondelete='CASCADE'), unique=True, nullable=False, comment='用户ID(关联users.id)')
+    order_id: Mapped[int] = mapped_column(BIGINT(unsigned=True), ForeignKey('service_orders.id', ondelete='CASCADE'), unique=True, nullable=True, comment='服务订单ID(关联service_orders.id)')
+    latitude: Mapped[float] = mapped_column(DECIMAL(9, 6), nullable=False, comment='纬度')
+    longitude: Mapped[float] = mapped_column(DECIMAL(9, 6), nullable=False, comment='经度')
+    recorded_at: Mapped[datetime] = mapped_column(TIMESTAMP, server_default=mysql_timestamp(), comment='记录时间')
 
     user = relationship('User', back_populates='locations')
-    order = relationship('ServiceOrder', back_populates='location')
+    service_order = relationship('ServiceOrder', back_populates='location')
 
     def __init__(self, user_id: int, order_id: int, latitude: float, longitude: float):
         self.user_id = user_id
@@ -30,4 +30,6 @@ class Location(Base):
         self.longitude = longitude
 
     def __repr__(self):
-        return f'<Location {self.latitude}, {self.longitude}>'
+        return (f'<Location {self.id} uuid={self.uuid_str(self.uuid)}'
+                f' user_id={self.user_id} order_id={self.order_id}'
+                f' latitude={self.latitude} longitude={self.longitude}>')

@@ -1,5 +1,5 @@
-from sqlalchemy.orm import Mapped, mapped_column, relationship
-from sqlalchemy import Integer, func, ForeignKey
+from sqlalchemy.orm import Mapped, mapped_column, relationship, object_session
+from sqlalchemy import Integer, ForeignKey, event
 from sqlalchemy.dialects.mysql import VARCHAR, TIMESTAMP, BIGINT, BINARY
 from datetime import datetime
 from uuid_extensions import uuid7
@@ -9,27 +9,28 @@ from . import Base
 
 
 class ServiceOrder(Base):
-    "业务Model"
+    "服务订单Model"
     __tablename__ = 'service_orders'
 
-    id: Mapped[int] = mapped_column(BIGINT(unsigned=True), primary_key=True, autoincrement=True)
-    uuid: Mapped[bytes] = mapped_column(BINARY(16), unique=True, default=lambda: uuid7().bytes)
-    customer_id: Mapped[int] = mapped_column(BIGINT(unsigned=True), ForeignKey('users.id', ondelete='CASCADE'), unique=True, nullable=False)
-    companion_id: Mapped[int] = mapped_column(BIGINT(unsigned=True), ForeignKey('companions.id', ondelete='CASCADE'), unique=True, nullable=False)
-    service_type_id: Mapped[int] = mapped_column(BIGINT(unsigned=True), ForeignKey('service_types.id', ondelete='CASCADE'), unique=True, nullable=False)
-    order_status_id: Mapped[int] = mapped_column(BIGINT(unsigned=True), ForeignKey('order_statuses.id', ondelete='CASCADE'), unique=True, nullable=False)
-    scheduled_time: Mapped[datetime] = mapped_column(TIMESTAMP, nullable=False)
-    duration_minutes: Mapped[int] = mapped_column(Integer, nullable=False)
-    address: Mapped[str] = mapped_column(VARCHAR(255), nullable=False)
-    created_at: Mapped[datetime] = mapped_column(TIMESTAMP, server_default=mysql_timestamp())
+    id: Mapped[int] = mapped_column(BIGINT(unsigned=True), primary_key=True, autoincrement=True, comment='服务订单ID')
+    uuid: Mapped[bytes] = mapped_column(BINARY(16), unique=True, default=lambda: uuid7().bytes, comment='服务订单UUID')
+    customer_id: Mapped[int] = mapped_column(BIGINT(unsigned=True), ForeignKey('users.id', ondelete='CASCADE'), nullable=False, comment='顾客ID(关联users.id)')
+    companion_id: Mapped[int] = mapped_column(BIGINT(unsigned=True), ForeignKey('companions.id', ondelete='CASCADE'), nullable=False, comment='陪伴者ID(关联companions.id)')
+    service_type_id: Mapped[int] = mapped_column(BIGINT(unsigned=True), ForeignKey('service_types.id', ondelete='CASCADE'), nullable=False, comment='服务类型ID(关联service_types.id)')
+    order_status_id: Mapped[int] = mapped_column(BIGINT(unsigned=True), ForeignKey('order_statuses.id', ondelete='CASCADE'), nullable=False, comment='订单状态ID(关联order_statuses.id)')
+    scheduled_time: Mapped[datetime] = mapped_column(TIMESTAMP, nullable=False, comment='预约时间')
+    duration_minutes: Mapped[int] = mapped_column(Integer, nullable=False, comment='服务时长(分钟)')
+    address: Mapped[str] = mapped_column(VARCHAR(255), nullable=False, comment='服务地址')
+    created_at: Mapped[datetime] = mapped_column(TIMESTAMP, server_default=mysql_timestamp(), comment='创建时间')
+    completed_at: Mapped[datetime] = mapped_column(TIMESTAMP, nullable=True, comment='完成时间')
 
-    customer = relationship('User', foreign_keys=[customer_id], back_populates='orders')
-    companion = relationship('Companion', foreign_keys=[companion_id], back_populates='orders')
-    service_type = relationship('ServiceType', back_populates='orders')
-    status = relationship('OrderStatus', back_populates='orders')
-    location = relationship('Location', back_populates='order', uselist=False)
-    feedback = relationship('Feedback', back_populates='order', uselist=False)
-    alerts = relationship('Alert', back_populates='order')
+    customer = relationship('User', foreign_keys=[customer_id], back_populates='service_orders')
+    companion = relationship('Companion', foreign_keys=[companion_id], back_populates='service_orders')
+    service_type = relationship('ServiceType', back_populates='service_orders')
+    status = relationship('OrderStatus', back_populates='service_orders')
+    location = relationship('Location', back_populates='service_order', uselist=False)
+    feedback = relationship('Feedback', back_populates='service_order', uselist=False)
+    alerts = relationship('Alert', back_populates='service_order')
 
     def __init__(self, customer_id: int, companion_id: int, service_type_id: int, order_status_id: int, scheduled_time: datetime,
                  duration_minutes: int, address: str
@@ -43,4 +44,23 @@ class ServiceOrder(Base):
         self.address = address
 
     def __repr__(self):
-        return f'<Order {self.id}>'
+        return (f'<ServiceOrder id={self.id} uuid={self.uuid_str(self.uuid)}'
+                f' customer_id={self.customer_id} companion_id={self.companion_id}'
+                f' service_type_id={self.service_type_id} order_status_id={self.order_status_id}'
+                f' scheduled_time={self.scheduled_time} duration_minutes={self.duration_minutes}'
+                f' address="{self.address}" created_at={self.created_at}>')
+
+@event.listens_for(ServiceOrder.order_status_id, 'set')
+def set_completed_at_when_completed(target, value, oldvalue, initiator):
+    # Get the session if it exists
+    session = object_session(target)
+    if session is None:
+        return
+    
+    from .order_status import OrderStatus
+    # Get the new status object
+    new_status = session.get(OrderStatus, value)
+    
+    # If the new status is 'completed' and completed_at is not already set
+    if new_status and new_status.status == 'completed' and target.completed_at is None:
+        target.completed_at = mysql_timestamp()

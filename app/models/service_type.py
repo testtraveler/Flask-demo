@@ -9,11 +9,11 @@ class ServiceType(Base):
     "服务类型Model"
     __tablename__ = 'service_types'
 
-    id: Mapped[int] = mapped_column(BIGINT(unsigned=True), primary_key=True, autoincrement=True)
-    uuid: Mapped[bytes] = mapped_column(BINARY(16), unique=True, default=lambda: uuid7().bytes)
-    description: Mapped[str] = mapped_column(TEXT)
+    id: Mapped[int] = mapped_column(BIGINT(unsigned=True), primary_key=True, autoincrement=True, comment='服务类型ID')
+    uuid: Mapped[bytes] = mapped_column(BINARY(16), unique=True, default=lambda: uuid7().bytes, comment='服务类型UUID')
+    description: Mapped[str] = mapped_column(TEXT, comment='服务类型描述')
 
-    orders = relationship('ServiceOrder', back_populates='service_type')
+    service_orders = relationship('ServiceOrder', back_populates='service_type')
     companion_skills = relationship('CompanionSkill', back_populates='service_type')
 
     def __init__(self, name: str, description: str):
@@ -21,5 +21,6 @@ class ServiceType(Base):
         self.description = description
 
     def __repr__(self):
-        return f'<ServiceType {self.name}>'
+        return (f'<ServiceType {self.name} uuid={self.uuid_str(self.uuid)}'
+                f' description={self.description}>')
     

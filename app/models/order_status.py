@@ -12,12 +12,12 @@ class OrderStatus(Base):
     __tablename__ = 'order_statuses'
 
 
-    id: Mapped[int] = mapped_column(BIGINT(unsigned=True), primary_key=True, autoincrement=True)
-    uuid: Mapped[bytes] = mapped_column(BINARY(16), unique=True, default=lambda: uuid7().bytes)
-    status: Mapped[str] = mapped_column(ENUM('pending', 'matched', 'in_progress', 'completed', 'cancelled', 'failed'), nullable=False)
+    id: Mapped[int] = mapped_column(BIGINT(unsigned=True), primary_key=True, autoincrement=True, comment='订单状态ID')
+    uuid: Mapped[bytes] = mapped_column(BINARY(16), unique=True, default=lambda: uuid7().bytes, comment='订单状态UUID')
+    status: Mapped[str] = mapped_column(ENUM('pending', 'matched', 'in_progress', 'completed', 'cancelled', 'failed'), nullable=False, comment='订单状态(pending/matched/in_progress/completed/cancelled/failed)')
 
     
-    orders = relationship('ServiceOrder', back_populates='status')
+    service_orders = relationship('ServiceOrder', back_populates='status')
     def __init__(self, status: str):
         self.status = status
         
@@ -29,5 +29,6 @@ class OrderStatus(Base):
 
 
     def __repr__(self):
-        return f'<OrderStatus {self.status}>'
+        return (f'<OrderStatus {self.id} uuid={self.uuid}'
+                f' status={self.status}>')
 
