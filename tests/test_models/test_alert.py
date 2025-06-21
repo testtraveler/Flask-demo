@@ -1,8 +1,10 @@
 import unittest
-from app.models import Base, engine
+from app.db import engine
+from app.models import Base
 from app.models.alert import Alert
 from app.models.user import User
 from app.models.service_order import ServiceOrder
+from app.models.user_role import UserRole
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy import inspect, delete
 from datetime import datetime
@@ -91,16 +93,27 @@ class TestAlert(unittest.TestCase):
 
     def test_create_alert(self):
         """测试创建新的Alert"""
+        # 创建一个用户角色
+        user_role = UserRole(role_name='Test Role')
+        self.session.add(user_role)
+        self.session.commit()
+
         # 创建一个用户
-        user = User(full_name='Test User', email='test@example.com', password_hash='test_hash')
+        user = User(
+            full_name='Test User',
+            email='test@example.com',
+            password_hash='test_hash',
+            phone_number='1234567890',
+            user_role_id=user_role.id
+        )
         self.session.add(user)
         self.session.commit()
-        
+
         # 创建一个服务订单
         service_order = ServiceOrder(order_number='12345', user_id=user.id)
         self.session.add(service_order)
         self.session.commit()
-        
+
         # 创建一个告警
         alert = Alert(
             user_id=user.id,
@@ -111,7 +124,7 @@ class TestAlert(unittest.TestCase):
         )
         self.session.add(alert)
         self.session.commit()
-        
+
         retrieved = self.session.get(Alert, alert.id)
         self.assertEqual(retrieved.user_id, user.id)
         self.assertEqual(retrieved.service_order_id, service_order.id)
@@ -123,16 +136,27 @@ class TestAlert(unittest.TestCase):
 
     def test_unique_uuid_constraint(self):
         """测试UUID的唯一性约束"""
+        # 创建一个用户角色
+        user_role = UserRole(role_name='Test Role')
+        self.session.add(user_role)
+        self.session.commit()
+
         # 创建一个用户
-        user = User(full_name='Test User', email='test@example.com', password_hash='test_hash')
+        user = User(
+            full_name='Test User',
+            email='test@example.com',
+            password_hash='test_hash',
+            phone_number='1234567890',
+            user_role_id=user_role.id
+        )
         self.session.add(user)
         self.session.commit()
-        
+
         # 创建一个服务订单
         service_order = ServiceOrder(order_number='12345', user_id=user.id)
         self.session.add(service_order)
         self.session.commit()
-        
+
         # 创建第一个告警
         alert1 = Alert(
             user_id=user.id,
@@ -143,7 +167,7 @@ class TestAlert(unittest.TestCase):
         )
         self.session.add(alert1)
         self.session.commit()
-        
+
         # 创建第二个告警，使用相同的UUID
         alert2 = Alert(
             user_id=user.id,
@@ -175,16 +199,27 @@ class TestAlert(unittest.TestCase):
         """测试有效的告警类型"""
         valid_types = ['System', 'Service', 'Billing', 'Security']
         for alert_type in valid_types:
+            # 创建一个用户角色
+            user_role = UserRole(role_name='Test Role')
+            self.session.add(user_role)
+            self.session.commit()
+
             # 创建一个用户
-            user = User(full_name='Test User', email='test@example.com', password_hash='test_hash')
+            user = User(
+                full_name='Test User',
+                email='test@example.com',
+                password_hash='test_hash',
+                phone_number='1234567890',
+                user_role_id=user_role.id
+            )
             self.session.add(user)
             self.session.commit()
-            
+
             # 创建一个服务订单
             service_order = ServiceOrder(order_number='12345', user_id=user.id)
             self.session.add(service_order)
             self.session.commit()
-            
+
             # 创建一个告警
             alert = Alert(
                 user_id=user.id,
@@ -202,16 +237,27 @@ class TestAlert(unittest.TestCase):
         """测试无效的告警类型"""
         invalid_type = 'InvalidType'
         with self.assertRaises(Exception):
+            # 创建一个用户角色
+            user_role = UserRole(role_name='Test Role')
+            self.session.add(user_role)
+            self.session.commit()
+
             # 创建一个用户
-            user = User(full_name='Test User', email='test@example.com', password_hash='test_hash')
+            user = User(
+                full_name='Test User',
+                email='test@example.com',
+                password_hash='test_hash',
+                phone_number='1234567890',
+                user_role_id=user_role.id
+            )
             self.session.add(user)
             self.session.commit()
-            
+
             # 创建一个服务订单
             service_order = ServiceOrder(order_number='12345', user_id=user.id)
             self.session.add(service_order)
             self.session.commit()
-            
+
             # 创建一个告警，使用无效的告警类型
             alert = Alert(
                 user_id=user.id,
@@ -226,16 +272,27 @@ class TestAlert(unittest.TestCase):
 
     def test_repr_method(self):
         """测试__repr__方法"""
+        # 创建一个用户角色
+        user_role = UserRole(role_name='Test Role')
+        self.session.add(user_role)
+        self.session.commit()
+
         # 创建一个用户
-        user = User(full_name='Test User', email='test@example.com', password_hash='test_hash')
+        user = User(
+            full_name='Test User',
+            email='test@example.com',
+            password_hash='test_hash',
+            phone_number='1234567890',
+            user_role_id=user_role.id
+        )
         self.session.add(user)
         self.session.commit()
-        
+
         # 创建一个服务订单
         service_order = ServiceOrder(order_number='12345', user_id=user.id)
         self.session.add(service_order)
         self.session.commit()
-        
+
         # 创建一个告警
         alert = Alert(
             user_id=user.id,
@@ -246,7 +303,7 @@ class TestAlert(unittest.TestCase):
         )
         self.session.add(alert)
         self.session.commit()
-        
+
         expected_repr = (f'<Alert id={alert.id} uuid={alert.uuid.hex} user_id={alert.user_id} '
                         f'service_order_id={alert.service_order_id} alert_type=System '
                         f'severity=High triggered_at={alert.triggered_at} '

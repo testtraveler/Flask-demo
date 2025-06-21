@@ -1,5 +1,5 @@
 # app/services/user_role_service.py
-from typing import Optional, List
+from typing import Optional, List, Tuple
 from sqlalchemy.orm import Session
 from ..models.user_role import UserRole
 from ..schemas.user_role_schema import (
@@ -15,7 +15,7 @@ class UserRoleService:
     def __init__(self, db: Session):
         self.db = db
 
-    def create_role(self, role_data: UserRoleCreate) -> UserRoleResponse:
+    def create_role(self, role_data: UserRoleCreate) -> Tuple[UserRoleResponse, int]:
         """创建新用户角色
         
         Args:
@@ -48,7 +48,7 @@ class UserRoleService:
             message="角色创建成功"
         )
 
-    def get_role_by_uuid(self, role_uuid: str) -> Optional[UserRoleResponse]:
+    def get_role_by_uuid(self, role_uuid: str) -> Optional[Tuple[UserRoleResponse, int]]:
         """根据UUID获取角色信息
         
         Args:
@@ -73,7 +73,7 @@ class UserRoleService:
         roles = self.db.query(UserRole).all()
         return [UserRoleRead.model_validate(role) for role in roles]
 
-    def update_role(self, role_uuid: str, role_data: UserRoleUpdate) -> UserRoleResponse:
+    def update_role(self, role_uuid: str, role_data: UserRoleUpdate) -> Tuple[UserRoleResponse, int]:
         """更新角色信息
         
         Args:
@@ -113,7 +113,7 @@ class UserRoleService:
             message="角色更新成功"
         )
 
-    def delete_role(self, role_uuid: str) -> UserRoleResponse:
+    def delete_role(self, role_uuid: str) -> Tuple[UserRoleResponse, int]:
         """删除角色
         
         Args:

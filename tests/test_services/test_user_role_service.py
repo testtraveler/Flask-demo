@@ -1,13 +1,9 @@
 # tests/test_services/test_user_role_service.py
 import unittest
 from app import create_app
-from app.model import engine
-from app.models import Base
-from app.models.user_role import UserRole
 from app.services.user_role_service import UserRoleService
 from app.schemas.user_role_schema import UserRoleCreate, UserRoleUpdate
 from sqlalchemy.orm import sessionmaker
-from sqlalchemy import delete
 
 class TestUserRoleService(unittest.TestCase):
     @classmethod
@@ -16,23 +12,28 @@ class TestUserRoleService(unittest.TestCase):
         cls.app = create_app('testing')
         cls.app_context = cls.app.app_context()
         cls.app_context.push()
-        cls.Session = sessionmaker(bind=engine)
-        Base.metadata.drop_all(engine)
-        Base.metadata.create_all(engine)
+        # 初始化测试数据库
+        with cls.app.app_context():
+            from app.db import init_db
+            init_db(cls.app)
+        cls.Session = sessionmaker(bind=cls.app.extensions['sqlalchemy'].engine)
 
     @classmethod
     def tearDownClass(cls):
         """清理测试数据库"""
-        Base.metadata.drop_all(engine)
+        with cls.app.app_context():
+            from app.db import drop_db
+            drop_db(cls.app)
         cls.app_context.pop()
 
     def setUp(self):
         """为每个测试创建新会话和服务实例"""
         self.session = self.Session()
         self.service = UserRoleService(self.session)
-        # 确保测试前表是空的
-        self.session.execute(delete(UserRole))
-        self.session.commit()
+        # 确保测试前表是空的 - 通过服务方法清理
+        roles = self.service.get_all_roles()
+        for role in roles:
+            self.service.delete_role(role.uuid)
 
     def tearDown(self):
         """回滚并关闭会话，清理测试数据"""

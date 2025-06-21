@@ -1,5 +1,5 @@
 import unittest
-from app.model import engine
+from app.db import engine
 from app.models import Base
 from app.models.companion import Companion
 from app.models.user import User

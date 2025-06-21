@@ -16,8 +16,9 @@ class User(Base):
     
     id: Mapped[int] = mapped_column(BIGINT(unsigned=True), primary_key=True, autoincrement=True, comment='用户ID')
     uuid: Mapped[bytes] = mapped_column(BINARY(16), unique=True, default=lambda: uuid7().bytes, comment='用户UUID')
-    user_role_id: Mapped[int] = mapped_column(BIGINT(unsigned=True), ForeignKey('user_roles.id', ondelete='CASCADE'), unique=True, nullable=False, comment='用户角色ID(关联user_roles.id)')
+    user_role_id: Mapped[int] = mapped_column(BIGINT(unsigned=True), ForeignKey('user_roles.id', ondelete='CASCADE'), nullable=False, comment='用户角色ID(关联user_roles.id)')
     password_hash: Mapped[str] = mapped_column(CHAR(64), nullable=False, comment='密码哈希值')
+    password_salt: Mapped[str] = mapped_column(CHAR(64), nullable=False, comment='密码盐值')
     phone_number: Mapped[str] = mapped_column(VARCHAR(15), unique=True, nullable=True, comment='手机号')
     email: Mapped[str] = mapped_column(VARCHAR(100), unique=True, nullable=True, comment='邮箱')
     full_name: Mapped[str] = mapped_column(VARCHAR(100), nullable=False, comment='用户全名')
@@ -34,22 +35,25 @@ class User(Base):
     health_metrics = relationship('HealthMetric', back_populates='user')
     alerts = relationship('Alert', back_populates='user')
 
-    def __init__(self, user_role_id: int, phone_number: str, password_hash: str, full_name: str,
+    def __init__(self, user_role_id: int, phone_number: str, email: str, password_hash: str, password_salt: str, full_name: str,
                  ):
         self.user_role_id = user_role_id
         self.phone_number = phone_number
+        self.email = email
         self.password_hash = password_hash
+        self.password_salt = password_salt
         self.full_name = full_name
         
     @validates('phone_number')
     def validate_phone_number(self, key, phone_number):
         """使用utils/validation.py中的验证逻辑"""
-        if not validate_phone_number(phone_number):
+        if phone_number is not None and not validate_phone_number(phone_number):
             raise DataError(f"Invalid phone number format: {phone_number}")
         return phone_number
 
     def __repr__(self):
         return (f'<User {self.id} uuid={self.uuid_str}'
+                f' password_hash={self.password_hash} password_salt={self.password_salt}'
                 f' role_id={self.user_role_id} full_name={self.full_name}'
                 f' email={self.email} phone_number={self.phone_number}'
                 f' is_verified={self.is_verified} created_at={self.created_at}'

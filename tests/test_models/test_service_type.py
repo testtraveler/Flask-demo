@@ -1,5 +1,5 @@
 import unittest
-from app.model import engine
+from app.db import engine
 from app.models import Base
 from app.models.service_type import ServiceType
 from sqlalchemy.orm import sessionmaker

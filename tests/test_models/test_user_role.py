@@ -1,35 +1,36 @@
 import unittest
 from uuid_extensions import uuid7, uuid7str
-from app.model import engine
-from app.models import Base
+from app import create_app
+from app.db import init_db, drop_db, get_db
 from app.models.user_role import UserRole
-from sqlalchemy.orm import sessionmaker
 from sqlalchemy import delete, inspect
 
 class TestUserRole(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        """设置测试数据库和会话"""
-        cls.Session = sessionmaker(bind=engine)
-        Base.metadata.drop_all(engine)
-        Base.metadata.create_all(engine)
+        """设置测试应用和数据库"""
+        cls.app = create_app('development')
+        cls.app_context = cls.app.app_context()
+        cls.app_context.push()
+        cls.db_session = get_db()
+        init_db(cls.app)
 
     @classmethod
     def tearDownClass(cls):
         """清理测试数据库"""
-        Base.metadata.drop_all(engine)
+        cls.db_session.close()
+        drop_db(cls.app)
+        cls.app_context.pop()
 
     def setUp(self):
-        """为每个测试创建新会话"""
-        self.session = self.Session()
-
-    def tearDown(self):
-        """回滚并关闭会话，清理测试数据"""
-        self.session.rollback()
-        # 额外清理：删除所有UserRole记录（确保测试间数据隔离）
+        """为每个测试创建新会话并清理数据"""
+        self.session = get_db()
         self.session.execute(delete(UserRole))
         self.session.commit()
-        self.session.close()
+
+    def tearDown(self):
+        """回滚会话"""
+        self.session.rollback()
 
     def test_model_attributes(self):
         """测试UserRole是否具有正确的属性"""
@@ -63,7 +64,7 @@ class TestUserRole(unittest.TestCase):
         self.session.commit()
         retrieved = self.session.get(UserRole, role.id)
         self.assertEqual(retrieved.role_name, 'test_role')
-        self.assertEqual(len(retrieved.uuid), 16)  # 验证UUID自动生成
+        self.assertEqual(len(retrieved.uuid), 16)
 
     def test_base_methods(self):
         """测试Base类提供的方法"""
@@ -78,13 +79,13 @@ class TestUserRole(unittest.TestCase):
         # 测试get_uuid_str_by_id
         uuid_str = UserRole.get_uuid_str_by_id(self.session, role.id)
         self.assertIsInstance(uuid_str, str)
-        self.assertEqual(len(uuid_str), 36)  # UUID字符串长度
+        self.assertEqual(len(uuid_str), 36)
         
-        # 测试get_id_by_uuid_str
-        retrieved_id = UserRole.get_id_by_uuid_str(self.session, role.uuid_str)
+        # 测试get_id_by_uuid
+        retrieved_id = UserRole.get_id_by_uuid(self.session, role.uuid)
         self.assertEqual(retrieved_id, role.id)
         
-        # 测试get_uuid_by_id (返回bytes)
+        # 测试get_uuid_by_id
         uuid_bytes = UserRole.get_uuid_by_id(self.session, role.id)
         self.assertIsInstance(uuid_bytes, bytes)
         self.assertEqual(len(uuid_bytes), 16)
@@ -104,11 +105,9 @@ class TestUserRole(unittest.TestCase):
         self.session.add(role)
         self.session.commit()
         
-        # 测试反向引用是否存在
         self.assertTrue(hasattr(role, 'users'))
         self.assertEqual(len(role.users), 0)
         
-        # 测试关系属性类型
         from app.models.user import User
         self.assertEqual(UserRole.users.property.argument, 'User')
         self.assertEqual(UserRole.users.property.direction.name, 'ONETOMANY')
@@ -119,7 +118,7 @@ class TestUserRole(unittest.TestCase):
         self.session.add(role1)
         self.session.commit()
         
-        role2 = UserRole(role_name='admin')  # 相同角色名称
+        role2 = UserRole(role_name='admin')
         self.session.add(role2)
         with self.assertRaises(Exception):
             self.session.commit()
@@ -135,20 +134,17 @@ class TestUserRole(unittest.TestCase):
 
     def test_boundary_conditions(self):
         """测试边界条件"""
-        # 测试最大长度
         max_length_name = 'a' * 20
         role = UserRole(role_name=max_length_name)
         self.session.add(role)
         self.session.commit()
         
-        # 测试超过最大长度
         with self.assertRaises(Exception):
             role = UserRole(role_name='a' * 21)
             self.session.add(role)
             self.session.commit()
         self.session.rollback()
         
-        # 测试特殊字符
         special_chars_name = '测试角色@#$%'
         role = UserRole(role_name=special_chars_name)
         self.session.add(role)

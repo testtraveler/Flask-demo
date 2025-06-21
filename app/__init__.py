@@ -1,6 +1,9 @@
 from flask import Flask
-from app.config import config_map
+from app.configs import config_map
+from app.db import init_engine, register_commands
 import os
+import logging
+from logging.handlers import RotatingFileHandler
 
 
 def create_app(config_name = None):
@@ -13,10 +16,41 @@ def create_app(config_name = None):
         config_name = os.getenv('FLASK_ENV', 'default')
     app.config.from_object(config_map[config_name])
     
-    # 3. 注册蓝图
+    # 3. 初始化日志系统
+    configure_logging(app)
+    
+    # 4. 初始化数据库
+    init_engine(app)
+    
+    # 5. 注册数据库命令
+    register_commands(app)
+    
+    # 6. 注册蓝图
     register_blueprints(app)
     
     return app
+
+def configure_logging(app):
+    """配置应用日志"""
+    # 设置日志级别
+    logging.basicConfig(
+        level=app.config['LOG_LEVEL'],
+        format=app.config['LOG_FORMAT']
+    )
+    
+    # 配置SQLAlchemy日志
+    sqlalchemy_logger = logging.getLogger('sqlalchemy.engine')
+    sqlalchemy_logger.setLevel(app.config['SQLALCHEMY_LOG_LEVEL'])
+    
+    # 文件日志
+    if app.config['LOG_TO_FILE']:
+        file_handler = RotatingFileHandler(
+            app.config['LOG_FILE_PATH'],
+            maxBytes=1024 * 1024 * 10,  # 10MB
+            backupCount=10
+        )
+        file_handler.setFormatter(logging.Formatter(app.config['LOG_FORMAT']))
+        logging.getLogger().addHandler(file_handler)
 
 def register_blueprints(app):
     """注册项目蓝图"""

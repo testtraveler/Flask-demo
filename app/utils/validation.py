@@ -7,6 +7,7 @@ ALLOWED_ROLES = ['admin', 'customer', 'companion', 'family']
 ALLOWED_SERVICE_ORDER_STATUS = ['pending','matched', 'in_progress', 'completed', 'cancelled', 'failed']
 ALLOWED_SEVERITIES = ['Low', 'Medium', 'High', 'Critical']
 ALLOWED_ALERT_TYPES = ['System', 'Service', 'Billing', 'Security']
+ALLOWED_SERVICE_TYPES = ['日常陪伴', '医疗陪护', '家政服务', '代购服务', '其他']
 
 def validate_phone_number(phone: str) -> bool:
     """验证手机号格式"""
@@ -92,8 +93,7 @@ def validate_user_role(role_name: str) -> bool:
 
 def validate_service_type(service_type: str) -> bool:
     """验证服务类型"""
-    valid_types = ['accompany', 'health_care', 'housekeeping', 'shopping']
-    return service_type in valid_types
+    return service_type in ALLOWED_SERVICE_TYPES
 
 def validate_proficiency_level(level: int) -> bool:
     """验证技能熟练度(1-5)"""

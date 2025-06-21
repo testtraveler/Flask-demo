@@ -9,9 +9,17 @@ class Config:
     SECRET_KEY = os.environ.get('SECRET_KEY')
     JWT_SECRET_KEY = os.environ.get('JWT_SECRET_KEY', SECRET_KEY)
     
-    # 数据库配置（使用mysqlconnector驱动）
+    # 数据库配置
     SQLALCHEMY_DATABASE_URI = os.environ.get('DATABASE_URI')
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+    SQLALCHEMY_ECHO = False
+    SQLALCHEMY_POOL_SIZE = 5
+    SQLALCHEMY_MAX_OVERFLOW = 10
+    SQLALCHEMY_POOL_RECYCLE = 3600
+    SQLALCHEMY_POOL_TIMEOUT = 30
+    SQLALCHEMY_ENGINE_OPTIONS = {
+        'isolation_level': 'READ COMMITTED'
+    }
     
     # 应用配置
     DEBUG = False
@@ -26,6 +34,11 @@ class Config:
     # 日志配置
     LOG_LEVEL = 'INFO'
     LOG_FORMAT = '%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+    LOG_TO_FILE = False
+    LOG_FILE_PATH = 'logs/app.log'
+    SQLALCHEMY_ECHO = False
+    SQLALCHEMY_LOG_LEVEL = 'WARN'  # SQLAlchemy日志级别
+    SQLALCHEMY_LOG_FILE = 'logs/sqlalchemy.log'
     
     # 服务配置
     DEFAULT_PAGE_SIZE = 20

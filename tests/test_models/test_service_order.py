@@ -1,7 +1,7 @@
 import unittest
 from datetime import datetime
 from uuid_extensions import uuid7, uuid7str
-from app.model import engine
+from app.db import engine
 from app.models import Base
 from app.models.service_order import ServiceOrder
 from app.models.user import User
