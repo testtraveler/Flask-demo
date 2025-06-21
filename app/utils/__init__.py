@@ -8,4 +8,4 @@ from datetime import datetime, timezone
 
 def mysql_timestamp()-> datetime:
     "return current timestamp in mysql format"
-    return datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S')
+    return datetime.now(timezone.utc).isoformat()

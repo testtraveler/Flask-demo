@@ -465,3 +465,470 @@ DROP TABLE service_types
 DROP TABLE user_roles
 2025-06-21 12:32:51,978 - sqlalchemy.engine.Engine - INFO - [no key 0.00212s] {}
 2025-06-21 12:32:51,999 - sqlalchemy.engine.Engine - INFO - COMMIT
+2025-06-21 14:48:10,568 - sqlalchemy.engine.Engine - INFO - SELECT DATABASE()
+2025-06-21 14:48:10,569 - sqlalchemy.engine.Engine - INFO - [raw sql] {}
+2025-06-21 14:48:10,570 - sqlalchemy.engine.Engine - INFO - SELECT @@sql_mode
+2025-06-21 14:48:10,570 - sqlalchemy.engine.Engine - INFO - [raw sql] {}
+2025-06-21 14:48:10,571 - sqlalchemy.engine.Engine - INFO - SELECT @@lower_case_table_names
+2025-06-21 14:48:10,571 - sqlalchemy.engine.Engine - INFO - [raw sql] {}
+2025-06-21 14:48:10,572 - sqlalchemy.engine.Engine - INFO - BEGIN (implicit)
+2025-06-21 14:48:10,572 - sqlalchemy.engine.Engine - INFO - DESCRIBE `elderly_care_service`.`user_roles`
+2025-06-21 14:48:10,572 - sqlalchemy.engine.Engine - INFO - [raw sql] {}
+2025-06-21 14:48:10,575 - sqlalchemy.engine.Engine - INFO - DESCRIBE `elderly_care_service`.`service_types`
+2025-06-21 14:48:10,576 - sqlalchemy.engine.Engine - INFO - [raw sql] {}
+2025-06-21 14:48:10,577 - sqlalchemy.engine.Engine - INFO - DESCRIBE `elderly_care_service`.`order_statuses`
+2025-06-21 14:48:10,577 - sqlalchemy.engine.Engine - INFO - [raw sql] {}
+2025-06-21 14:48:10,579 - sqlalchemy.engine.Engine - INFO - DESCRIBE `elderly_care_service`.`certifications`
+2025-06-21 14:48:10,579 - sqlalchemy.engine.Engine - INFO - [raw sql] {}
+2025-06-21 14:48:10,580 - sqlalchemy.engine.Engine - INFO - DESCRIBE `elderly_care_service`.`users`
+2025-06-21 14:48:10,580 - sqlalchemy.engine.Engine - INFO - [raw sql] {}
+2025-06-21 14:48:10,582 - sqlalchemy.engine.Engine - INFO - DESCRIBE `elderly_care_service`.`companions`
+2025-06-21 14:48:10,582 - sqlalchemy.engine.Engine - INFO - [raw sql] {}
+2025-06-21 14:48:10,583 - sqlalchemy.engine.Engine - INFO - DESCRIBE `elderly_care_service`.`companion_skills`
+2025-06-21 14:48:10,583 - sqlalchemy.engine.Engine - INFO - [raw sql] {}
+2025-06-21 14:48:10,584 - sqlalchemy.engine.Engine - INFO - DESCRIBE `elderly_care_service`.`pets`
+2025-06-21 14:48:10,584 - sqlalchemy.engine.Engine - INFO - [raw sql] {}
+2025-06-21 14:48:10,585 - sqlalchemy.engine.Engine - INFO - DESCRIBE `elderly_care_service`.`service_orders`
+2025-06-21 14:48:10,585 - sqlalchemy.engine.Engine - INFO - [raw sql] {}
+2025-06-21 14:48:10,586 - sqlalchemy.engine.Engine - INFO - DESCRIBE `elderly_care_service`.`feedbacks`
+2025-06-21 14:48:10,586 - sqlalchemy.engine.Engine - INFO - [raw sql] {}
+2025-06-21 14:48:10,587 - sqlalchemy.engine.Engine - INFO - DESCRIBE `elderly_care_service`.`alerts`
+2025-06-21 14:48:10,587 - sqlalchemy.engine.Engine - INFO - [raw sql] {}
+2025-06-21 14:48:10,588 - sqlalchemy.engine.Engine - INFO - DESCRIBE `elderly_care_service`.`device_registry`
+2025-06-21 14:48:10,589 - sqlalchemy.engine.Engine - INFO - [raw sql] {}
+2025-06-21 14:48:10,590 - sqlalchemy.engine.Engine - INFO - DESCRIBE `elderly_care_service`.`health_metrics`
+2025-06-21 14:48:10,590 - sqlalchemy.engine.Engine - INFO - [raw sql] {}
+2025-06-21 14:48:10,591 - sqlalchemy.engine.Engine - INFO - DESCRIBE `elderly_care_service`.`locations`
+2025-06-21 14:48:10,591 - sqlalchemy.engine.Engine - INFO - [raw sql] {}
+2025-06-21 14:48:10,593 - sqlalchemy.engine.Engine - INFO - 
+CREATE TABLE user_roles (
+	id BIGINT UNSIGNED NOT NULL COMMENT '用户角色ID' AUTO_INCREMENT, 
+	uuid BINARY(16) NOT NULL COMMENT '用户角色UUID', 
+	role_name VARCHAR(20) NOT NULL COMMENT '角色名称', 
+	PRIMARY KEY (id), 
+	UNIQUE (uuid), 
+	UNIQUE (role_name)
+)
+
+
+2025-06-21 14:48:10,594 - sqlalchemy.engine.Engine - INFO - [no key 0.00041s] {}
+2025-06-21 14:48:10,614 - sqlalchemy.engine.Engine - INFO - 
+CREATE TABLE service_types (
+	id BIGINT UNSIGNED NOT NULL COMMENT '服务类型ID' AUTO_INCREMENT, 
+	uuid BINARY(16) NOT NULL COMMENT '服务类型UUID', 
+	name VARCHAR(255) NOT NULL COMMENT '服务类型名称', 
+	description TEXT COMMENT '服务类型描述', 
+	PRIMARY KEY (id), 
+	UNIQUE (uuid), 
+	UNIQUE (name)
+)
+
+
+2025-06-21 14:48:10,614 - sqlalchemy.engine.Engine - INFO - [no key 0.00042s] {}
+2025-06-21 14:48:10,631 - sqlalchemy.engine.Engine - INFO - 
+CREATE TABLE order_statuses (
+	id BIGINT UNSIGNED NOT NULL COMMENT '订单状态ID' AUTO_INCREMENT, 
+	uuid BINARY(16) NOT NULL COMMENT '订单状态UUID', 
+	status ENUM('pending','matched','in_progress','completed','cancelled','failed') NOT NULL COMMENT '订单状态(pending/matched/in_progress/completed/cancelled/failed)', 
+	PRIMARY KEY (id), 
+	UNIQUE (uuid)
+)
+
+
+2025-06-21 14:48:10,631 - sqlalchemy.engine.Engine - INFO - [no key 0.00039s] {}
+2025-06-21 14:48:10,648 - sqlalchemy.engine.Engine - INFO - 
+CREATE TABLE certifications (
+	id BIGINT UNSIGNED NOT NULL COMMENT '证书ID(自增)' AUTO_INCREMENT, 
+	uuid BINARY(16) NOT NULL COMMENT '证书UUID(唯一)', 
+	name VARCHAR(100) NOT NULL COMMENT '证书名称', 
+	description VARCHAR(255) COMMENT '证书描述', 
+	PRIMARY KEY (id), 
+	UNIQUE (uuid)
+)
+
+
+2025-06-21 14:48:10,648 - sqlalchemy.engine.Engine - INFO - [no key 0.00052s] {}
+2025-06-21 14:48:10,663 - sqlalchemy.engine.Engine - INFO - 
+CREATE TABLE users (
+	id BIGINT UNSIGNED NOT NULL COMMENT '用户ID' AUTO_INCREMENT, 
+	uuid BINARY(16) NOT NULL COMMENT '用户UUID', 
+	user_role_id BIGINT UNSIGNED NOT NULL COMMENT '用户角色ID(关联user_roles.id)', 
+	password_hash CHAR(64) NOT NULL COMMENT '密码哈希值', 
+	password_salt CHAR(64) NOT NULL COMMENT '密码盐值', 
+	phone_number VARCHAR(15) COMMENT '手机号', 
+	email VARCHAR(100) COMMENT '邮箱', 
+	full_name VARCHAR(100) NOT NULL COMMENT '用户全名', 
+	created_at TIMESTAMP NOT NULL COMMENT '创建时间' DEFAULT '2025-06-21 06:48:10', 
+	updated_at TIMESTAMP NOT NULL COMMENT '更新时间' DEFAULT '2025-06-21 06:48:10', 
+	is_verified BOOL NOT NULL COMMENT '是否已验证邮箱', 
+	PRIMARY KEY (id), 
+	UNIQUE (uuid), 
+	FOREIGN KEY(user_role_id) REFERENCES user_roles (id) ON DELETE CASCADE, 
+	UNIQUE (phone_number), 
+	UNIQUE (email)
+)
+
+
+2025-06-21 14:48:10,663 - sqlalchemy.engine.Engine - INFO - [no key 0.00053s] {}
+2025-06-21 14:48:10,687 - sqlalchemy.engine.Engine - INFO - 
+CREATE TABLE companions (
+	id BIGINT UNSIGNED NOT NULL COMMENT '用户ID(关联users.id)', 
+	uuid BINARY(16) NOT NULL COMMENT '陪伴者UUID', 
+	certification_id BIGINT UNSIGNED NOT NULL COMMENT '认证ID(关联certifications.id)', 
+	service_count INTEGER NOT NULL COMMENT '服务次数', 
+	avg_rating DECIMAL(3, 2) NOT NULL COMMENT '平均评分', 
+	PRIMARY KEY (id), 
+	UNIQUE (id), 
+	FOREIGN KEY(id) REFERENCES users (id) ON DELETE CASCADE, 
+	UNIQUE (uuid), 
+	UNIQUE (certification_id), 
+	FOREIGN KEY(certification_id) REFERENCES certifications (id) ON DELETE CASCADE
+)
+
+
+2025-06-21 14:48:10,687 - sqlalchemy.engine.Engine - INFO - [no key 0.00043s] {}
+2025-06-21 14:48:10,710 - sqlalchemy.engine.Engine - INFO - 
+CREATE TABLE pets (
+	id BIGINT UNSIGNED NOT NULL COMMENT '宠物ID' AUTO_INCREMENT, 
+	uuid BINARY(16) NOT NULL COMMENT '宠物UUID', 
+	owner_id BIGINT UNSIGNED NOT NULL COMMENT '宠物所有者ID(关联users.id)', 
+	name VARCHAR(50) NOT NULL COMMENT '宠物名称', 
+	pet_type VARCHAR(20) NOT NULL COMMENT '宠物类型', 
+	special_notes TEXT NOT NULL COMMENT '特殊说明', 
+	PRIMARY KEY (id), 
+	UNIQUE (uuid), 
+	UNIQUE (owner_id), 
+	FOREIGN KEY(owner_id) REFERENCES users (id) ON DELETE CASCADE
+)
+
+
+2025-06-21 14:48:10,710 - sqlalchemy.engine.Engine - INFO - [no key 0.00067s] {}
+2025-06-21 14:48:10,737 - sqlalchemy.engine.Engine - INFO - 
+CREATE TABLE device_registry (
+	id BIGINT UNSIGNED NOT NULL COMMENT '设备ID' AUTO_INCREMENT, 
+	uuid BINARY(16) NOT NULL COMMENT '设备UUID', 
+	user_id BIGINT UNSIGNED NOT NULL COMMENT '用户ID(关联users.id)', 
+	device_type VARCHAR(20) NOT NULL COMMENT '设备类型', 
+	mac_address VARCHAR(17) NOT NULL COMMENT 'MAC地址', 
+	is_active BOOL NOT NULL COMMENT '是否激活', 
+	registered_at TIMESTAMP NOT NULL COMMENT '注册时间', 
+	last_active TIMESTAMP NOT NULL COMMENT '最后活跃时间', 
+	PRIMARY KEY (id), 
+	UNIQUE (uuid), 
+	UNIQUE (user_id), 
+	FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE CASCADE, 
+	UNIQUE (mac_address)
+)
+
+
+2025-06-21 14:48:10,737 - sqlalchemy.engine.Engine - INFO - [no key 0.00040s] {}
+2025-06-21 14:48:10,757 - sqlalchemy.engine.Engine - INFO - 
+CREATE TABLE companion_skills (
+	uuid BINARY(16) NOT NULL COMMENT '技能UUID(唯一)', 
+	companion_id BIGINT UNSIGNED NOT NULL COMMENT '技能ID(关联companions.id)', 
+	service_type_id BIGINT UNSIGNED NOT NULL COMMENT '服务类型ID(关联service_types.id)', 
+	proficiency_level ENUM('Inexperienced','Competent','Skilled','Advanced','Expert') NOT NULL COMMENT '熟练度(Inexperienced, Competent, Skilled, Advanced, Expert)', 
+	PRIMARY KEY (companion_id, service_type_id), 
+	UNIQUE (uuid), 
+	FOREIGN KEY(companion_id) REFERENCES companions (id) ON DELETE CASCADE, 
+	FOREIGN KEY(service_type_id) REFERENCES service_types (id) ON DELETE CASCADE
+)
+
+
+2025-06-21 14:48:10,757 - sqlalchemy.engine.Engine - INFO - [no key 0.00042s] {}
+2025-06-21 14:48:10,779 - sqlalchemy.engine.Engine - INFO - 
+CREATE TABLE service_orders (
+	id BIGINT UNSIGNED NOT NULL COMMENT '服务订单ID' AUTO_INCREMENT, 
+	uuid BINARY(16) NOT NULL COMMENT '服务订单UUID', 
+	customer_id BIGINT UNSIGNED NOT NULL COMMENT '顾客ID(关联users.id)', 
+	companion_id BIGINT UNSIGNED NOT NULL COMMENT '陪伴者ID(关联companions.id)', 
+	service_type_id BIGINT UNSIGNED NOT NULL COMMENT '服务类型ID(关联service_types.id)', 
+	order_status_id BIGINT UNSIGNED NOT NULL COMMENT '订单状态ID(关联order_statuses.id)', 
+	scheduled_time TIMESTAMP NOT NULL COMMENT '预约时间', 
+	duration_minutes INTEGER NOT NULL COMMENT '服务时长(分钟)', 
+	address VARCHAR(255) NOT NULL COMMENT '服务地址', 
+	created_at TIMESTAMP NOT NULL COMMENT '创建时间' DEFAULT '2025-06-21 06:48:10', 
+	completed_at TIMESTAMP NULL COMMENT '完成时间', 
+	PRIMARY KEY (id), 
+	UNIQUE (uuid), 
+	FOREIGN KEY(customer_id) REFERENCES users (id) ON DELETE CASCADE, 
+	FOREIGN KEY(companion_id) REFERENCES companions (id) ON DELETE CASCADE, 
+	FOREIGN KEY(service_type_id) REFERENCES service_types (id) ON DELETE CASCADE, 
+	FOREIGN KEY(order_status_id) REFERENCES order_statuses (id) ON DELETE CASCADE
+)
+
+
+2025-06-21 14:48:10,779 - sqlalchemy.engine.Engine - INFO - [no key 0.00051s] {}
+2025-06-21 14:48:10,813 - sqlalchemy.engine.Engine - INFO - 
+CREATE TABLE health_metrics (
+	id BIGINT UNSIGNED NOT NULL COMMENT '健康监测ID' AUTO_INCREMENT, 
+	uuid BINARY(16) NOT NULL COMMENT '健康监测UUID', 
+	user_id BIGINT UNSIGNED NOT NULL COMMENT '用户ID', 
+	device_id BIGINT UNSIGNED NOT NULL COMMENT '设备ID', 
+	heart_rate SMALLINT NOT NULL COMMENT '心率', 
+	systolic_pressure SMALLINT NOT NULL COMMENT '收缩压', 
+	diastolic_pressure SMALLINT NOT NULL COMMENT '舒张压', 
+	fall_detected BOOL NOT NULL COMMENT '是否发生跌倒', 
+	recorded_at TIMESTAMP NOT NULL COMMENT '记录时间' DEFAULT '2025-06-21 06:48:10', 
+	PRIMARY KEY (id), 
+	UNIQUE (uuid), 
+	FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE CASCADE, 
+	FOREIGN KEY(device_id) REFERENCES device_registry (id) ON DELETE CASCADE
+)
+
+
+2025-06-21 14:48:10,813 - sqlalchemy.engine.Engine - INFO - [no key 0.00053s] {}
+2025-06-21 14:48:10,837 - sqlalchemy.engine.Engine - INFO - 
+CREATE TABLE feedbacks (
+	id BIGINT UNSIGNED NOT NULL COMMENT '反馈ID' AUTO_INCREMENT, 
+	uuid BINARY(16) NOT NULL COMMENT '反馈UUID', 
+	order_id BIGINT UNSIGNED NOT NULL COMMENT '服务订单ID(关联service_orders.id)', 
+	companion_id BIGINT UNSIGNED NOT NULL COMMENT '陪伴者ID(关联companions.id)', 
+	rating SMALLINT NOT NULL COMMENT '评分(1-5)' CHECK (rating BETWEEN 1 AND 5), 
+	comment TEXT NOT NULL COMMENT '评论内容', 
+	created_at TIMESTAMP NOT NULL COMMENT '创建时间' DEFAULT '2025-06-21 06:48:10', 
+	PRIMARY KEY (id), 
+	UNIQUE (uuid), 
+	UNIQUE (order_id), 
+	FOREIGN KEY(order_id) REFERENCES service_orders (id) ON DELETE CASCADE, 
+	UNIQUE (companion_id), 
+	FOREIGN KEY(companion_id) REFERENCES companions (id) ON DELETE CASCADE
+)
+
+
+2025-06-21 14:48:10,837 - sqlalchemy.engine.Engine - INFO - [no key 0.00049s] {}
+2025-06-21 14:48:10,870 - sqlalchemy.engine.Engine - INFO - 
+CREATE TABLE alerts (
+	id BIGINT UNSIGNED NOT NULL COMMENT '告警ID' AUTO_INCREMENT, 
+	uuid BINARY(16) NOT NULL COMMENT '告警唯一标识', 
+	user_id BIGINT UNSIGNED NOT NULL COMMENT '用户ID(关联 users.id)', 
+	service_order_id BIGINT UNSIGNED COMMENT '订单ID(关联 service_orders.id, optional)', 
+	alert_type ENUM('System','Service','Billing','Security') NOT NULL COMMENT '告警类型(System/Service/Billing/Security)', 
+	message VARCHAR(512) NOT NULL COMMENT '告警信息', 
+	severity ENUM('Low','Medium','High','Critical') NOT NULL COMMENT '告警严重程度(Low/Medium/High/Critical)', 
+	triggered_at TIMESTAMP NOT NULL COMMENT '触发时间' DEFAULT '2025-06-21 06:48:10', 
+	resolved_at TIMESTAMP NULL COMMENT '解决时间', 
+	PRIMARY KEY (id), 
+	UNIQUE (uuid), 
+	FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE CASCADE, 
+	FOREIGN KEY(service_order_id) REFERENCES service_orders (id) ON DELETE CASCADE
+)
+
+
+2025-06-21 14:48:10,870 - sqlalchemy.engine.Engine - INFO - [no key 0.00044s] {}
+2025-06-21 14:48:10,894 - sqlalchemy.engine.Engine - INFO - 
+CREATE TABLE locations (
+	id BIGINT UNSIGNED NOT NULL COMMENT '实时位置ID' AUTO_INCREMENT, 
+	uuid BINARY(16) NOT NULL COMMENT '实时位置UUID', 
+	user_id BIGINT UNSIGNED NOT NULL COMMENT '用户ID(关联users.id)', 
+	order_id BIGINT UNSIGNED COMMENT '服务订单ID(关联service_orders.id)', 
+	latitude DECIMAL(9, 6) NOT NULL COMMENT '纬度', 
+	longitude DECIMAL(9, 6) NOT NULL COMMENT '经度', 
+	recorded_at TIMESTAMP NOT NULL COMMENT '记录时间' DEFAULT '2025-06-21 06:48:10', 
+	PRIMARY KEY (id), 
+	UNIQUE (uuid), 
+	UNIQUE (user_id), 
+	FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE CASCADE, 
+	UNIQUE (order_id), 
+	FOREIGN KEY(order_id) REFERENCES service_orders (id) ON DELETE CASCADE
+)
+
+
+2025-06-21 14:48:10,895 - sqlalchemy.engine.Engine - INFO - [no key 0.00074s] {}
+2025-06-21 14:48:10,921 - sqlalchemy.engine.Engine - INFO - COMMIT
+2025-06-21 14:48:10,922 - sqlalchemy.engine.Engine - INFO - BEGIN (implicit)
+2025-06-21 14:48:10,923 - sqlalchemy.engine.Engine - INFO - DELETE FROM user_roles
+2025-06-21 14:48:10,923 - sqlalchemy.engine.Engine - INFO - [generated in 0.00033s] {}
+2025-06-21 14:48:10,931 - sqlalchemy.engine.Engine - INFO - COMMIT
+2025-06-21 14:48:10,985 - sqlalchemy.engine.Engine - INFO - BEGIN (implicit)
+2025-06-21 14:48:10,986 - sqlalchemy.engine.Engine - INFO - INSERT INTO user_roles (uuid, role_name) VALUES (%(uuid)s, %(role_name)s)
+2025-06-21 14:48:10,987 - sqlalchemy.engine.Engine - INFO - [generated in 0.00057s] {'uuid': b'\x06\x85eZ\xaf\xcau\xcd\x80\x00\xf1\x0e\xd4\x83Z!', 'role_name': 'test_base_methods'}
+2025-06-21 14:48:10,988 - sqlalchemy.engine.Engine - INFO - COMMIT
+2025-06-21 14:48:10,991 - sqlalchemy.engine.Engine - INFO - BEGIN (implicit)
+2025-06-21 14:48:10,994 - sqlalchemy.engine.Engine - INFO - SELECT user_roles.id AS user_roles_id, user_roles.uuid AS user_roles_uuid, user_roles.role_name AS user_roles_role_name 
+FROM user_roles 
+WHERE user_roles.id = %(pk_1)s
+2025-06-21 14:48:10,995 - sqlalchemy.engine.Engine - INFO - [generated in 0.00080s] {'pk_1': 1}
+2025-06-21 14:48:10,998 - sqlalchemy.engine.Engine - INFO - SELECT user_roles.id, user_roles.uuid, user_roles.role_name 
+FROM user_roles 
+WHERE user_roles.uuid = %(uuid_1)s
+2025-06-21 14:48:10,998 - sqlalchemy.engine.Engine - INFO - [generated in 0.00080s] {'uuid_1': b'\x06\x85eZ\xaf\xcau\xcd\x80\x00\xf1\x0e\xd4\x83Z!'}
+2025-06-21 14:48:11,001 - sqlalchemy.engine.Engine - INFO - SELECT user_roles.uuid 
+FROM user_roles 
+WHERE user_roles.id = %(id_1)s
+2025-06-21 14:48:11,001 - sqlalchemy.engine.Engine - INFO - [generated in 0.00042s] {'id_1': 1}
+2025-06-21 14:48:11,002 - sqlalchemy.engine.Engine - INFO - SELECT user_roles.id 
+FROM user_roles 
+WHERE user_roles.uuid = %(uuid_1)s
+2025-06-21 14:48:11,003 - sqlalchemy.engine.Engine - INFO - [generated in 0.00040s] {'uuid_1': b'\x06\x85eZ\xaf\xcau\xcd\x80\x00\xf1\x0e\xd4\x83Z!'}
+2025-06-21 14:48:11,004 - sqlalchemy.engine.Engine - INFO - SELECT user_roles.uuid 
+FROM user_roles 
+WHERE user_roles.id = %(id_1)s
+2025-06-21 14:48:11,004 - sqlalchemy.engine.Engine - INFO - [cached since 0.003661s ago] {'id_1': 1}
+2025-06-21 14:48:11,006 - sqlalchemy.engine.Engine - INFO - SELECT user_roles.id 
+FROM user_roles 
+WHERE user_roles.uuid = %(uuid_1)s
+2025-06-21 14:48:11,006 - sqlalchemy.engine.Engine - INFO - [cached since 0.003873s ago] {'uuid_1': b'\x06\x85eZ\xaf\xcau\xcd\x80\x00\xf1\x0e\xd4\x83Z!'}
+2025-06-21 14:48:11,007 - sqlalchemy.engine.Engine - INFO - ROLLBACK
+2025-06-21 14:48:11,008 - sqlalchemy.engine.Engine - INFO - BEGIN (implicit)
+2025-06-21 14:48:11,008 - sqlalchemy.engine.Engine - INFO - DELETE FROM user_roles
+2025-06-21 14:48:11,008 - sqlalchemy.engine.Engine - INFO - [cached since 0.08547s ago] {}
+2025-06-21 14:48:11,009 - sqlalchemy.engine.Engine - INFO - COMMIT
+2025-06-21 14:48:11,013 - sqlalchemy.engine.Engine - INFO - BEGIN (implicit)
+2025-06-21 14:48:11,014 - sqlalchemy.engine.Engine - INFO - INSERT INTO user_roles (uuid, role_name) VALUES (%(uuid)s, %(role_name)s)
+2025-06-21 14:48:11,015 - sqlalchemy.engine.Engine - INFO - [cached since 0.02863s ago] {'uuid': b'\x06\x85eZ\xb0;~*\x80\x00\xaf\xe0\x8f;\xfe\x0e', 'role_name': 'aaaaaaaaaaaaaaaaaaaa'}
+2025-06-21 14:48:11,016 - sqlalchemy.engine.Engine - INFO - COMMIT
+2025-06-21 14:48:11,019 - sqlalchemy.engine.Engine - INFO - BEGIN (implicit)
+2025-06-21 14:48:11,020 - sqlalchemy.engine.Engine - INFO - INSERT INTO user_roles (uuid, role_name) VALUES (%(uuid)s, %(role_name)s)
+2025-06-21 14:48:11,020 - sqlalchemy.engine.Engine - INFO - [cached since 0.03413s ago] {'uuid': b'\x06\x85eZ\xb0S|\x0c\x80\x00\x8aP\xa6LMK', 'role_name': 'aaaaaaaaaaaaaaaaaaaaa'}
+2025-06-21 14:48:11,022 - sqlalchemy.engine.Engine - INFO - ROLLBACK
+2025-06-21 14:48:11,023 - sqlalchemy.engine.Engine - INFO - BEGIN (implicit)
+2025-06-21 14:48:11,023 - sqlalchemy.engine.Engine - INFO - INSERT INTO user_roles (uuid, role_name) VALUES (%(uuid)s, %(role_name)s)
+2025-06-21 14:48:11,023 - sqlalchemy.engine.Engine - INFO - [cached since 0.0371s ago] {'uuid': b'\x06\x85eZ\xb0`x\xb6\x80\x00\x81\x03D\x9d\xe5\x97', 'role_name': '测试角色@#$%'}
+2025-06-21 14:48:11,024 - sqlalchemy.engine.Engine - INFO - COMMIT
+2025-06-21 14:48:11,027 - sqlalchemy.engine.Engine - INFO - BEGIN (implicit)
+2025-06-21 14:48:11,028 - sqlalchemy.engine.Engine - INFO - DELETE FROM user_roles
+2025-06-21 14:48:11,029 - sqlalchemy.engine.Engine - INFO - [cached since 0.1058s ago] {}
+2025-06-21 14:48:11,031 - sqlalchemy.engine.Engine - INFO - COMMIT
+2025-06-21 14:48:11,034 - sqlalchemy.engine.Engine - INFO - BEGIN (implicit)
+2025-06-21 14:48:11,035 - sqlalchemy.engine.Engine - INFO - INSERT INTO user_roles (uuid, role_name) VALUES (%(uuid)s, %(role_name)s)
+2025-06-21 14:48:11,035 - sqlalchemy.engine.Engine - INFO - [cached since 0.04903s ago] {'uuid': b'\x06\x85eZ\xb0\x91s\x03\x80\x00\xc2\xaalQ\xec;', 'role_name': 'test_role'}
+2025-06-21 14:48:11,036 - sqlalchemy.engine.Engine - INFO - COMMIT
+2025-06-21 14:48:11,039 - sqlalchemy.engine.Engine - INFO - BEGIN (implicit)
+2025-06-21 14:48:11,039 - sqlalchemy.engine.Engine - INFO - SELECT user_roles.id AS user_roles_id, user_roles.uuid AS user_roles_uuid, user_roles.role_name AS user_roles_role_name 
+FROM user_roles 
+WHERE user_roles.id = %(pk_1)s
+2025-06-21 14:48:11,039 - sqlalchemy.engine.Engine - INFO - [cached since 0.0456s ago] {'pk_1': 4}
+2025-06-21 14:48:11,041 - sqlalchemy.engine.Engine - INFO - ROLLBACK
+2025-06-21 14:48:11,042 - sqlalchemy.engine.Engine - INFO - BEGIN (implicit)
+2025-06-21 14:48:11,043 - sqlalchemy.engine.Engine - INFO - DELETE FROM user_roles
+2025-06-21 14:48:11,044 - sqlalchemy.engine.Engine - INFO - [cached since 0.1207s ago] {}
+2025-06-21 14:48:11,045 - sqlalchemy.engine.Engine - INFO - COMMIT
+2025-06-21 14:48:11,049 - sqlalchemy.engine.Engine - INFO - BEGIN (implicit)
+2025-06-21 14:48:11,049 - sqlalchemy.engine.Engine - INFO - DELETE FROM user_roles
+2025-06-21 14:48:11,050 - sqlalchemy.engine.Engine - INFO - [cached since 0.1268s ago] {}
+2025-06-21 14:48:11,051 - sqlalchemy.engine.Engine - INFO - COMMIT
+2025-06-21 14:48:11,052 - sqlalchemy.engine.Engine - INFO - BEGIN (implicit)
+2025-06-21 14:48:11,053 - sqlalchemy.engine.Engine - INFO - DELETE FROM user_roles
+2025-06-21 14:48:11,053 - sqlalchemy.engine.Engine - INFO - [cached since 0.1304s ago] {}
+2025-06-21 14:48:11,054 - sqlalchemy.engine.Engine - INFO - COMMIT
+2025-06-21 14:48:11,055 - sqlalchemy.engine.Engine - INFO - BEGIN (implicit)
+2025-06-21 14:48:11,056 - sqlalchemy.engine.Engine - INFO - INSERT INTO user_roles (uuid, role_name) VALUES (%(uuid)s, %(role_name)s)
+2025-06-21 14:48:11,056 - sqlalchemy.engine.Engine - INFO - [cached since 0.07001s ago] {'uuid': b'\x06\x85eZ\xb0\xe7s6\x80\x00\x07\xdd\x0c\xf5B\xe6', 'role_name': 'test_repr'}
+2025-06-21 14:48:11,057 - sqlalchemy.engine.Engine - INFO - COMMIT
+2025-06-21 14:48:11,060 - sqlalchemy.engine.Engine - INFO - BEGIN (implicit)
+2025-06-21 14:48:11,062 - sqlalchemy.engine.Engine - INFO - SELECT user_roles.id AS user_roles_id, user_roles.uuid AS user_roles_uuid, user_roles.role_name AS user_roles_role_name 
+FROM user_roles 
+WHERE user_roles.id = %(pk_1)s
+2025-06-21 14:48:11,062 - sqlalchemy.engine.Engine - INFO - [cached since 0.06833s ago] {'pk_1': 5}
+2025-06-21 14:48:11,064 - sqlalchemy.engine.Engine - INFO - ROLLBACK
+2025-06-21 14:48:11,066 - sqlalchemy.engine.Engine - INFO - BEGIN (implicit)
+2025-06-21 14:48:11,067 - sqlalchemy.engine.Engine - INFO - DELETE FROM user_roles
+2025-06-21 14:48:11,067 - sqlalchemy.engine.Engine - INFO - [cached since 0.144s ago] {}
+2025-06-21 14:48:11,068 - sqlalchemy.engine.Engine - INFO - COMMIT
+2025-06-21 14:48:11,071 - sqlalchemy.engine.Engine - INFO - BEGIN (implicit)
+2025-06-21 14:48:11,072 - sqlalchemy.engine.Engine - INFO - INSERT INTO user_roles (uuid, role_name) VALUES (%(uuid)s, %(role_name)s)
+2025-06-21 14:48:11,072 - sqlalchemy.engine.Engine - INFO - [cached since 0.08631s ago] {'uuid': b'\x06\x85eZ\xb1)v3\x80\x00f\x1e\x98\x91Q\x19', 'role_name': None}
+2025-06-21 14:48:11,073 - sqlalchemy.engine.Engine - INFO - ROLLBACK
+2025-06-21 14:48:11,074 - sqlalchemy.engine.Engine - INFO - BEGIN (implicit)
+2025-06-21 14:48:11,075 - sqlalchemy.engine.Engine - INFO - DELETE FROM user_roles
+2025-06-21 14:48:11,075 - sqlalchemy.engine.Engine - INFO - [cached since 0.1519s ago] {}
+2025-06-21 14:48:11,075 - sqlalchemy.engine.Engine - INFO - COMMIT
+2025-06-21 14:48:11,076 - sqlalchemy.engine.Engine - INFO - BEGIN (implicit)
+2025-06-21 14:48:11,077 - sqlalchemy.engine.Engine - INFO - INSERT INTO user_roles (uuid, role_name) VALUES (%(uuid)s, %(role_name)s)
+2025-06-21 14:48:11,078 - sqlalchemy.engine.Engine - INFO - [cached since 0.09145s ago] {'uuid': b'\x06\x85eZ\xb1=t\xa1\x80\x00!\x11\xdaO\x92{', 'role_name': 'test_role'}
+2025-06-21 14:48:11,079 - sqlalchemy.engine.Engine - INFO - COMMIT
+2025-06-21 14:48:11,083 - sqlalchemy.engine.Engine - INFO - BEGIN (implicit)
+2025-06-21 14:48:11,084 - sqlalchemy.engine.Engine - INFO - SELECT user_roles.id AS user_roles_id, user_roles.uuid AS user_roles_uuid, user_roles.role_name AS user_roles_role_name 
+FROM user_roles 
+WHERE user_roles.id = %(pk_1)s
+2025-06-21 14:48:11,084 - sqlalchemy.engine.Engine - INFO - [cached since 0.09048s ago] {'pk_1': 6}
+2025-06-21 14:48:11,088 - sqlalchemy.engine.Engine - INFO - SELECT users.id AS users_id, users.uuid AS users_uuid, users.user_role_id AS users_user_role_id, users.password_hash AS users_password_hash, users.password_salt AS users_password_salt, users.phone_number AS users_phone_number, users.email AS users_email, users.full_name AS users_full_name, users.created_at AS users_created_at, users.updated_at AS users_updated_at, users.is_verified AS users_is_verified 
+FROM users 
+WHERE %(param_1)s = users.user_role_id
+2025-06-21 14:48:11,088 - sqlalchemy.engine.Engine - INFO - [generated in 0.00059s] {'param_1': 6}
+2025-06-21 14:48:11,090 - sqlalchemy.engine.Engine - INFO - ROLLBACK
+2025-06-21 14:48:11,092 - sqlalchemy.engine.Engine - INFO - BEGIN (implicit)
+2025-06-21 14:48:11,092 - sqlalchemy.engine.Engine - INFO - DELETE FROM user_roles
+2025-06-21 14:48:11,092 - sqlalchemy.engine.Engine - INFO - [cached since 0.1694s ago] {}
+2025-06-21 14:48:11,093 - sqlalchemy.engine.Engine - INFO - COMMIT
+2025-06-21 14:48:11,098 - sqlalchemy.engine.Engine - INFO - BEGIN (implicit)
+2025-06-21 14:48:11,100 - sqlalchemy.engine.Engine - INFO - INSERT INTO user_roles (uuid, role_name) VALUES (%(uuid)s, %(role_name)s)
+2025-06-21 14:48:11,100 - sqlalchemy.engine.Engine - INFO - [cached since 0.1138s ago] {'uuid': b'\x06\x85eZ\xb1\x9at\xa3\x80\x00\x06\xb4M@bS', 'role_name': 'admin'}
+2025-06-21 14:48:11,101 - sqlalchemy.engine.Engine - INFO - COMMIT
+2025-06-21 14:48:11,103 - sqlalchemy.engine.Engine - INFO - BEGIN (implicit)
+2025-06-21 14:48:11,104 - sqlalchemy.engine.Engine - INFO - INSERT INTO user_roles (uuid, role_name) VALUES (%(uuid)s, %(role_name)s)
+2025-06-21 14:48:11,104 - sqlalchemy.engine.Engine - INFO - [cached since 0.1179s ago] {'uuid': b'\x06\x85eZ\xb1\xabt+\x80\x00uQ=x6v', 'role_name': 'admin'}
+2025-06-21 14:48:11,105 - sqlalchemy.engine.Engine - INFO - ROLLBACK
+2025-06-21 14:48:11,107 - sqlalchemy.engine.Engine - INFO - BEGIN (implicit)
+2025-06-21 14:48:11,107 - sqlalchemy.engine.Engine - INFO - DESCRIBE `elderly_care_service`.`user_roles`
+2025-06-21 14:48:11,107 - sqlalchemy.engine.Engine - INFO - [raw sql] {}
+2025-06-21 14:48:11,110 - sqlalchemy.engine.Engine - INFO - DESCRIBE `elderly_care_service`.`service_types`
+2025-06-21 14:48:11,110 - sqlalchemy.engine.Engine - INFO - [raw sql] {}
+2025-06-21 14:48:11,113 - sqlalchemy.engine.Engine - INFO - DESCRIBE `elderly_care_service`.`order_statuses`
+2025-06-21 14:48:11,113 - sqlalchemy.engine.Engine - INFO - [raw sql] {}
+2025-06-21 14:48:11,116 - sqlalchemy.engine.Engine - INFO - DESCRIBE `elderly_care_service`.`certifications`
+2025-06-21 14:48:11,116 - sqlalchemy.engine.Engine - INFO - [raw sql] {}
+2025-06-21 14:48:11,118 - sqlalchemy.engine.Engine - INFO - DESCRIBE `elderly_care_service`.`users`
+2025-06-21 14:48:11,119 - sqlalchemy.engine.Engine - INFO - [raw sql] {}
+2025-06-21 14:48:11,120 - sqlalchemy.engine.Engine - INFO - DESCRIBE `elderly_care_service`.`companions`
+2025-06-21 14:48:11,121 - sqlalchemy.engine.Engine - INFO - [raw sql] {}
+2025-06-21 14:48:11,123 - sqlalchemy.engine.Engine - INFO - DESCRIBE `elderly_care_service`.`companion_skills`
+2025-06-21 14:48:11,123 - sqlalchemy.engine.Engine - INFO - [raw sql] {}
+2025-06-21 14:48:11,124 - sqlalchemy.engine.Engine - INFO - DESCRIBE `elderly_care_service`.`pets`
+2025-06-21 14:48:11,124 - sqlalchemy.engine.Engine - INFO - [raw sql] {}
+2025-06-21 14:48:11,126 - sqlalchemy.engine.Engine - INFO - DESCRIBE `elderly_care_service`.`service_orders`
+2025-06-21 14:48:11,126 - sqlalchemy.engine.Engine - INFO - [raw sql] {}
+2025-06-21 14:48:11,130 - sqlalchemy.engine.Engine - INFO - DESCRIBE `elderly_care_service`.`feedbacks`
+2025-06-21 14:48:11,130 - sqlalchemy.engine.Engine - INFO - [raw sql] {}
+2025-06-21 14:48:11,132 - sqlalchemy.engine.Engine - INFO - DESCRIBE `elderly_care_service`.`alerts`
+2025-06-21 14:48:11,132 - sqlalchemy.engine.Engine - INFO - [raw sql] {}
+2025-06-21 14:48:11,134 - sqlalchemy.engine.Engine - INFO - DESCRIBE `elderly_care_service`.`device_registry`
+2025-06-21 14:48:11,134 - sqlalchemy.engine.Engine - INFO - [raw sql] {}
+2025-06-21 14:48:11,136 - sqlalchemy.engine.Engine - INFO - DESCRIBE `elderly_care_service`.`health_metrics`
+2025-06-21 14:48:11,136 - sqlalchemy.engine.Engine - INFO - [raw sql] {}
+2025-06-21 14:48:11,138 - sqlalchemy.engine.Engine - INFO - DESCRIBE `elderly_care_service`.`locations`
+2025-06-21 14:48:11,138 - sqlalchemy.engine.Engine - INFO - [raw sql] {}
+2025-06-21 14:48:11,140 - sqlalchemy.engine.Engine - INFO - 
+DROP TABLE locations
+2025-06-21 14:48:11,140 - sqlalchemy.engine.Engine - INFO - [no key 0.00038s] {}
+2025-06-21 14:48:11,155 - sqlalchemy.engine.Engine - INFO - 
+DROP TABLE alerts
+2025-06-21 14:48:11,155 - sqlalchemy.engine.Engine - INFO - [no key 0.00037s] {}
+2025-06-21 14:48:11,172 - sqlalchemy.engine.Engine - INFO - 
+DROP TABLE feedbacks
+2025-06-21 14:48:11,172 - sqlalchemy.engine.Engine - INFO - [no key 0.00035s] {}
+2025-06-21 14:48:11,188 - sqlalchemy.engine.Engine - INFO - 
+DROP TABLE health_metrics
+2025-06-21 14:48:11,188 - sqlalchemy.engine.Engine - INFO - [no key 0.00038s] {}
+2025-06-21 14:48:11,207 - sqlalchemy.engine.Engine - INFO - 
+DROP TABLE service_orders
+2025-06-21 14:48:11,207 - sqlalchemy.engine.Engine - INFO - [no key 0.00035s] {}
+2025-06-21 14:48:11,237 - sqlalchemy.engine.Engine - INFO - 
+DROP TABLE companion_skills
+2025-06-21 14:48:11,237 - sqlalchemy.engine.Engine - INFO - [no key 0.00042s] {}
+2025-06-21 14:48:11,253 - sqlalchemy.engine.Engine - INFO - 
+DROP TABLE device_registry
+2025-06-21 14:48:11,254 - sqlalchemy.engine.Engine - INFO - [no key 0.00044s] {}
+2025-06-21 14:48:11,266 - sqlalchemy.engine.Engine - INFO - 
+DROP TABLE pets
+2025-06-21 14:48:11,267 - sqlalchemy.engine.Engine - INFO - [no key 0.00175s] {}
+2025-06-21 14:48:11,283 - sqlalchemy.engine.Engine - INFO - 
+DROP TABLE companions
+2025-06-21 14:48:11,284 - sqlalchemy.engine.Engine - INFO - [no key 0.00167s] {}
+2025-06-21 14:48:11,299 - sqlalchemy.engine.Engine - INFO - 
+DROP TABLE users
+2025-06-21 14:48:11,300 - sqlalchemy.engine.Engine - INFO - [no key 0.00099s] {}
+2025-06-21 14:48:11,312 - sqlalchemy.engine.Engine - INFO - 
+DROP TABLE certifications
+2025-06-21 14:48:11,313 - sqlalchemy.engine.Engine - INFO - [no key 0.00059s] {}
+2025-06-21 14:48:11,322 - sqlalchemy.engine.Engine - INFO - 
+DROP TABLE order_statuses
+2025-06-21 14:48:11,322 - sqlalchemy.engine.Engine - INFO - [no key 0.00038s] {}
+2025-06-21 14:48:11,332 - sqlalchemy.engine.Engine - INFO - 
+DROP TABLE service_types
+2025-06-21 14:48:11,332 - sqlalchemy.engine.Engine - INFO - [no key 0.00038s] {}
+2025-06-21 14:48:11,340 - sqlalchemy.engine.Engine - INFO - 
+DROP TABLE user_roles
+2025-06-21 14:48:11,340 - sqlalchemy.engine.Engine - INFO - [no key 0.00034s] {}
+2025-06-21 14:48:11,348 - sqlalchemy.engine.Engine - INFO - COMMIT

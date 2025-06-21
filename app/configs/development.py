@@ -8,7 +8,7 @@ class DevelopmentConfig(Config):
     
     # 开发数据库配置
     SQLALCHEMY_DATABASE_URI = os.environ.get('DATABASE_URI')
-    SQLALCHEMY_ECHO = True
+    SQLALCHEMY_ECHO = False
     SQLALCHEMY_RECORD_QUERIES = True
     
     # 调试工具

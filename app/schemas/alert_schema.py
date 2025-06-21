@@ -79,7 +79,7 @@ class AlertBase(BaseModel):
                 "alert_type": "System",
                 "message": "系统检测到异常行为",
                 "severity": "Medium",
-                "triggered_at": "2023-01-01 00:00:00",
+                "triggered_at": "2023-01-01T00:00:00",
                 "resolved_at": None
             }
         }
@@ -164,7 +164,7 @@ class AlertRead(AlertBase):
                 "alert_type": "System",
                 "message": "系统检测到异常行为",
                 "severity": "Medium",
-                "triggered_at": "2023-01-01 00:00:00",
+                "triggered_at": "2023-01-01T00:00:00",
                 "resolved_at": None
             }
         }
@@ -206,7 +206,7 @@ class AlertUpdate(BaseModel):
         from_attributes=True,
         json_schema_extra={
             "example": {
-                "resolved_at": "2023-01-02 00:00:00",
+                "resolved_at": "2023-01-02T00:00:00",
                 "message": "问题已解决",
                 "severity": "Low",
                 "alert_type": "System"

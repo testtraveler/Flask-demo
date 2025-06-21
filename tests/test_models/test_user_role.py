@@ -1,7 +1,7 @@
 import unittest
 from uuid_extensions import uuid7, uuid7str
 from app import create_app
-from app.db import init_db, drop_db, get_db
+from app.db import init_db, drop_db, get_db_session
 from app.models.user_role import UserRole
 from sqlalchemy import delete, inspect
 
@@ -12,7 +12,7 @@ class TestUserRole(unittest.TestCase):
         cls.app = create_app('development')
         cls.app_context = cls.app.app_context()
         cls.app_context.push()
-        cls.db_session = get_db()
+        cls.db_session = get_db_session()
         init_db(cls.app)
 
     @classmethod
@@ -24,7 +24,7 @@ class TestUserRole(unittest.TestCase):
 
     def setUp(self):
         """为每个测试创建新会话并清理数据"""
-        self.session = get_db()
+        self.session = get_db_session()
         self.session.execute(delete(UserRole))
         self.session.commit()
 

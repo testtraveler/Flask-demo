@@ -125,7 +125,7 @@ flask run
 ## 测试
 
 ```bash
-python -m unittest tests.test_models.test_alert
+python -m unittest tests.test_models.test_user
 ```
 
 ## 层级设计

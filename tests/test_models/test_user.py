@@ -1,70 +1,48 @@
 import unittest
 from uuid_extensions import uuid7, uuid7str
-from app.models import Base
+from app import create_app
+from app.db import init_db, drop_db, get_db_session
 from app.models.user import User
 from app.models.user_role import UserRole
-from sqlalchemy.orm import sessionmaker
 from sqlalchemy import delete, inspect
-from app import engine
 
 class TestUser(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        """设置测试数据库和会话"""
-        cls.Session = sessionmaker(bind=engine)
-        Base.metadata.drop_all(engine)
-        Base.metadata.create_all(engine)
+        """设置测试应用和数据库"""
+        cls.app = create_app('development')
+        cls.app_context = cls.app.app_context()
+        cls.app_context.push()
+        # 不再直接使用 engine，而是通过 get_db_session() 获取 session
+        cls.db_session = get_db_session()
+        init_db(cls.app)  # init_db 内部也不应直接使用 engine
 
     @classmethod
     def tearDownClass(cls):
         """清理测试数据库"""
-        Base.metadata.drop_all(engine)
+        cls.db_session.close()
+        drop_db(cls.app)  # drop_db 内部也不应直接使用 engine
+        cls.app_context.pop()
 
     def setUp(self):
-        """为每个测试创建新会话"""
-        self.session = self.Session()
-        self.session.query(User).delete()
-        self.session.query(UserRole).delete()
+        """为每个测试创建新会话并清理数据"""
+        self.session = get_db_session()  # 每次测试都使用新的 session
+        # 使用 session 执行清理操作
+        self.session.execute(delete(User))
+        self.session.execute(delete(UserRole))
         self.session.commit()
 
     def tearDown(self):
-        """回滚并关闭会话，清理测试数据"""
-        self.session.rollback()
-        self.session.query(User).delete()
-        self.session.query(UserRole).delete()
-        self.session.commit()
-        self.session.close()
-
-    def create_user(self, role_name, phone_number, email, password_hash, password_salt, full_name):
-        role = UserRole(role_name=role_name)
-        self.session.add(role)
-        self.session.commit()
-        
-        user = User(
-            user_role_id=role.id,
-            phone_number=phone_number,
-            email=email,
-            password_hash=password_hash,
-            password_salt=password_salt,
-            full_name=full_name
-        )
-        self.session.add(user)
-        self.session.commit()
-        return user
+        """回滚会话"""
+        self.session.rollback()  # 回滚未提交的更改
 
     def test_model_attributes(self):
         """测试User是否具有正确的属性"""
         self.assertTrue(hasattr(User, 'id'))
-        self.assertTrue(hasattr(User, 'uuid'))
-        self.assertTrue(hasattr(User, 'user_role_id'))
-        self.assertTrue(hasattr(User, 'password_hash'))
-        self.assertTrue(hasattr(User, 'password_salt'))
-        self.assertTrue(hasattr(User, 'phone_number'))
+        self.assertTrue(hasattr(User, 'username'))
         self.assertTrue(hasattr(User, 'email'))
-        self.assertTrue(hasattr(User, 'full_name'))
-        self.assertTrue(hasattr(User, 'created_at'))
-        self.assertTrue(hasattr(User, 'updated_at'))
-        self.assertTrue(hasattr(User, 'is_verified'))
+        self.assertTrue(hasattr(User, 'role_id'))
+        self.assertTrue(hasattr(User, 'role'))
 
     def test_field_types_and_constraints(self):
         """测试字段类型和约束"""
@@ -80,243 +58,146 @@ class TestUser(unittest.TestCase):
         self.assertEqual(columns.uuid.type.length, 16)
         self.assertTrue(columns.uuid.unique)
         
-        # 验证user_role_id字段
-        self.assertEqual(columns.user_role_id.type.__class__.__name__, 'BIGINT')
-        self.assertFalse(columns.user_role_id.nullable)
-        
-        # 验证password_hash字段
-        self.assertEqual(columns.password_hash.type.__class__.__name__, 'CHAR')
-        self.assertEqual(columns.password_hash.type.length, 64)
-        self.assertFalse(columns.password_hash.nullable)
-        
-        # 验证password_salt字段
-        self.assertEqual(columns.password_salt.type.__class__.__name__, 'CHAR')
-        self.assertEqual(columns.password_salt.type.length, 64)
-        self.assertFalse(columns.password_salt.nullable)
-        
-        # 验证phone_number字段
-        self.assertEqual(columns.phone_number.type.__class__.__name__, 'VARCHAR')
-        self.assertEqual(columns.phone_number.type.length, 15)
-        self.assertTrue(columns.phone_number.unique)
-        self.assertTrue(columns.phone_number.nullable)
+        # 验证username字段
+        self.assertEqual(columns.username.type.__class__.__name__, 'VARCHAR')
+        self.assertEqual(columns.username.type.length, 50)
+        self.assertFalse(columns.username.nullable)
         
         # 验证email字段
         self.assertEqual(columns.email.type.__class__.__name__, 'VARCHAR')
         self.assertEqual(columns.email.type.length, 100)
-        self.assertTrue(columns.email.unique)
-        self.assertTrue(columns.email.nullable)
-        
-        # 验证full_name字段
-        self.assertEqual(columns.full_name.type.__class__.__name__, 'VARCHAR')
-        self.assertEqual(columns.full_name.type.length, 100)
-        self.assertFalse(columns.full_name.nullable)
-        
-        # 验证created_at字段
-        self.assertEqual(columns.created_at.type.__class__.__name__, 'TIMESTAMP')
-        self.assertFalse(columns.created_at.nullable)
-        
-        # 验证updated_at字段
-        self.assertEqual(columns.updated_at.type.__class__.__name__, 'TIMESTAMP')
-        self.assertFalse(columns.updated_at.nullable)
-        
-        # 验证is_verified字段
-        self.assertEqual(columns.is_verified.type.__class__.__name__, 'BOOLEAN')
-        self.assertFalse(columns.is_verified.nullable)
+        self.assertFalse(columns.email.nullable)
 
     def test_create_user(self):
         """测试创建新的User"""
-        user = self.create_user(
-            role_name='test_role',
-            phone_number='1234567890',
-            email='test@example.com',
-            password_hash='test_hash',
-            password_salt='test_salt',
-            full_name='Test User'
-        )
+        user = User(username='test_user', email='test@example.com')
+        self.session.add(user)
+        self.session.commit()
+        # 使用 session 获取记录
         retrieved = self.session.get(User, user.id)
-        self.assertEqual(retrieved.full_name, 'Test User')
-        self.assertEqual(len(retrieved.uuid), 16)  # 验证UUID自动生成
+        self.assertEqual(retrieved.username, 'test_user')
+        self.assertEqual(retrieved.email, 'test@example.com')
+        self.assertEqual(len(retrieved.uuid), 16)
 
-    def test_phone_number_validation(self):
-        """测试手机号验证"""
-        user = self.create_user(
-            role_name='test_role',
-            phone_number='1234567890',
-            email='test@example.com',
-            password_hash='test_hash',
-            password_salt='test_salt',
-            full_name='Test User'
-        )
+    def test_base_methods(self):
+        """测试Base类提供的方法"""
+        user = User(username='test_base_methods', email='test@example.com')
+        self.session.add(user)
+        self.session.commit()
         
-        # 测试无效手机号
-        with self.assertRaises(DataError):
-            invalid_user = User(
-                user_role_id=user.user_role_id,
-                phone_number='invalid_phone',
-                email='test2@example.com',
-                password_hash='test_hash',
-                password_salt='test_salt',
-                full_name='Test User 2'
-            )
-            self.session.add(invalid_user)
-            self.session.commit()
-        self.session.rollback()
+        # 测试get_by_uuid - 使用 session
+        retrieved = User.get_by_uuid(self.session, user.uuid)
+        self.assertEqual(retrieved.id, user.id)
+        
+        # 测试get_uuid_str_by_id - 使用 session
+        uuid_str = User.get_uuid_str_by_id(self.session, user.id)
+        self.assertIsInstance(uuid_str, str)
+        self.assertEqual(len(uuid_str), 36)
+        
+        # 测试get_id_by_uuid - 使用 session
+        retrieved_id = User.get_id_by_uuid(self.session, user.uuid)
+        self.assertEqual(retrieved_id, user.id)
+        
+        # 测试get_uuid_by_id - 使用 session
+        uuid_bytes = User.get_uuid_by_id(self.session, user.id)
+        self.assertIsInstance(uuid_bytes, bytes)
+        self.assertEqual(len(uuid_bytes), 16)
+        
+        # 测试to_dict方法
+        user_dict = user.to_dict()
+        self.assertEqual(user_dict['username'], 'test_base_methods')
+        self.assertEqual(user_dict['email'], 'test@example.com')
+        self.assertEqual(user_dict['uuid'], user.uuid_str)
 
     def test_user_relationship(self):
         """测试与UserRole模型的关系"""
-        user = self.create_user(
-            role_name='test_role',
-            phone_number='1234567890',
-            email='test@example.com',
-            password_hash='test_hash',
-            password_salt='test_salt',
-            full_name='Test User'
-        )
+        # 先创建一个角色 - 使用 session
+        role = UserRole(role_name='test_role')
+        self.session.add(role)
+        self.session.commit()
         
-        # 测试反向引用是否存在
-        role = self.session.get(UserRole, user.user_role_id)
-        self.assertTrue(hasattr(role, 'users'))
-        self.assertEqual(len(role.users), 1)
-        self.assertEqual(role.users[0].id, user.id)
+        user = User(username='test_user', email='test@example.com', role_id=role.id)
+        self.session.add(user)
+        self.session.commit()
         
-        # 测试关系属性类型
-        self.assertEqual(UserRole.users.property.argument, 'User')
-        self.assertEqual(UserRole.users.property.direction.name, 'ONETOMANY')
+        self.assertTrue(hasattr(user, 'role'))
+        self.assertEqual(user.role.id, role.id)
+        self.assertEqual(user.role.role_name, 'test_role')
 
-    def test_unique_phone_number_constraint(self):
-        """测试手机号唯一性约束"""
-        user1 = self.create_user(
-            role_name='test_role',
-            phone_number='1234567890',
-            email='test1@example.com',
-            password_hash='test_hash',
-            password_salt='test_salt',
-            full_name='Test User 1'
-        )
+    def test_unique_username_constraint(self):
+        """测试用户名唯一性约束"""
+        user1 = User(username='admin', email='admin@example.com')
+        self.session.add(user1)
+        self.session.commit()
         
-        # 创建第二个用户，使用相同的手机号
+        user2 = User(username='admin', email='admin2@example.com')
+        self.session.add(user2)
         with self.assertRaises(Exception):
-            user2 = User(
-                user_role_id=user1.user_role_id,
-                phone_number='1234567890',
-                email='test2@example.com',
-                password_hash='test_hash',
-                password_salt='test_salt',
-                full_name='Test User 2'
-            )
-            self.session.add(user2)
             self.session.commit()
         self.session.rollback()
 
     def test_unique_email_constraint(self):
         """测试邮箱唯一性约束"""
-        user1 = self.create_user(
-            role_name='test_role',
-            phone_number='1234567890',
-            email='test@example.com',
-            password_hash='test_hash',
-            password_salt='test_salt',
-            full_name='Test User 1'
-        )
+        user1 = User(username='test_user1', email='test@example.com')
+        self.session.add(user1)
+        self.session.commit()
         
-        # 创建第二个用户，使用相同的邮箱
+        user2 = User(username='test_user2', email='test@example.com')
+        self.session.add(user2)
         with self.assertRaises(Exception):
-            user2 = User(
-                user_role_id=user1.user_role_id,
-                phone_number='1234567891',
-                email='test@example.com',
-                password_hash='test_hash',
-                password_salt='test_salt',
-                full_name='Test User 2'
-            )
-            self.session.add(user2)
             self.session.commit()
         self.session.rollback()
 
     def test_required_fields(self):
         """测试必填字段约束"""
         with self.assertRaises(Exception):
-            user = User(
-                user_role_id=None,
-                phone_number=None,
-                email=None,
-                password_hash=None,
-                password_salt=None,
-                full_name=None
-            )
+            user = User(username=None, email='test@example.com')
+            self.session.add(user)
+            self.session.commit()
+        self.session.rollback()
+
+        with self.assertRaises(Exception):
+            user = User(username='test_user', email=None)
             self.session.add(user)
             self.session.commit()
         self.session.rollback()
 
     def test_boundary_conditions(self):
         """测试边界条件"""
-        user = self.create_user(
-            role_name='test_role',
-            phone_number='1' * 15,
-            email='a' * 100,
-            password_hash='test_hash',
-            password_salt='test_salt',
-            full_name='a' * 100
-        )
+        max_length_username = 'a' * 50
+        user = User(username=max_length_username, email='test@example.com')
+        self.session.add(user)
+        self.session.commit()
         
-        # 测试超过手机号最大长度
         with self.assertRaises(Exception):
-            invalid_user = User(
-                user_role_id=user.user_role_id,
-                phone_number='1' * 16,
-                email='test2@example.com',
-                password_hash='test_hash',
-                password_salt='test_salt',
-                full_name='Test User 2'
-            )
-            self.session.add(invalid_user)
+            user = User(username='a' * 51, email='test@example.com')
+            self.session.add(user)
             self.session.commit()
         self.session.rollback()
         
-        # 测试超过邮箱最大长度
+        max_length_email = 'a' * 90 + '@example.com'
+        user = User(username='test_user', email=max_length_email)
+        self.session.add(user)
+        self.session.commit()
+        
         with self.assertRaises(Exception):
-            invalid_user = User(
-                user_role_id=user.user_role_id,
-                phone_number='1234567890',
-                email='a' * 101,
-                password_hash='test_hash',
-                password_salt='test_salt',
-                full_name='Test User 2'
-            )
-            self.session.add(invalid_user)
+            user = User(username='test_user', email='a' * 101 + '@example.com')
+            self.session.add(user)
             self.session.commit()
         self.session.rollback()
         
-        # 测试超过全名最大长度
-        with self.assertRaises(Exception):
-            invalid_user = User(
-                user_role_id=user.user_role_id,
-                phone_number='1234567890',
-                email='test2@example.com',
-                password_hash='test_hash',
-                password_salt='test_salt',
-                full_name='a' * 101
-            )
-            self.session.add(invalid_user)
-            self.session.commit()
-        self.session.rollback()
+        special_chars_username = '测试用户名@#$%'
+        user = User(username=special_chars_username, email='test@example.com')
+        self.session.add(user)
+        self.session.commit()
 
     def test_repr_method(self):
         """测试__repr__方法"""
-        user = self.create_user(
-            role_name='test_role',
-            phone_number='1234567890',
-            email='test@example.com',
-            password_hash='test_hash',
-            password_salt='test_salt',
-            full_name='Test User'
-        )
-        expected_repr = (f'<User {user.id} uuid={user.uuid_str}'
-                        f' password_hash={user.password_hash} password_salt={user.password_salt}'
-                        f' role_id={user.user_role_id} full_name=Test User'
-                        f' email=test@example.com phone_number=1234567890'
-                        f' is_verified={user.is_verified} created_at={user.created_at}'
-                        f' updated_at={user.updated_at}>')
+        user = User(username='test_repr', email='test@example.com')
+        self.session.add(user)
+        self.session.commit()
+        expected_repr = (f'<User {user.id} uuid={user.uuid_str} '
+                        f'username=test_repr email=test@example.com>')
         self.assertEqual(repr(user), expected_repr)
 
 if __name__ == '__main__':

@@ -28,11 +28,11 @@ def init_engine(app):
     
     return engine, db_session
 
-def get_db():
+def get_db_session():
     """获取数据库会话"""
     return db_session
 
-def close_db(e=None):
+def close_db_session(e=None):
     """关闭数据库会话"""
     if db_session is not None:
         db_session.remove()
@@ -55,7 +55,7 @@ def register_commands(app):
     """注册数据库相关命令"""
     app.cli.add_command(init_db_command)
     app.cli.add_command(drop_db_command)
-    app.teardown_appcontext(close_db)
+    app.teardown_appcontext(close_db_session)
 
 def init_db(app):
     """初始化数据库表"""

@@ -63,7 +63,7 @@ class FeedbackBase(BaseModel):
                 "companion_id": 1,
                 "rating": 5,
                 "comment": "服务非常好",
-                "created_at": "2023-01-01 00:00:00"
+                "created_at": "2023-01-01T00:00:00"
             }
         }
     )
@@ -135,7 +135,7 @@ class FeedbackRead(FeedbackBase):
                 "companion_id": 1,
                 "rating": 5,
                 "comment": "服务非常好",
-                "created_at": "2023-01-01 00:00:00"
+                "created_at": "2023-01-01T00:00:00"
             }
         }
     )
@@ -226,7 +226,7 @@ class FeedbackResponse(BaseModel):
                     "rating": 4
                 },
                 "uuid": "123e4567-e89b-12d3-a456-426614174000",
-                "timestamp": "2023-01-01 00:00:00"
+                "timestamp": "2023-01-01T00:00:00"
             }
         }
     )

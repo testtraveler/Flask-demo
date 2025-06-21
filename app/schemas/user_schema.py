@@ -97,8 +97,8 @@ class UserBase(BaseModel):
                 "email": "user@example.com",
                 "full_name": "张三",
                 "is_verified": False,
-                "created_at": "2023-01-01 00:00:00",
-                "updated_at": "2023-01-02 00:00:00",
+                "created_at": "2023-01-01T00:00:00",
+                "updated_at": "2023-01-02T00:00:00",
                 "role_name": "user"
             }
         },
@@ -199,8 +199,8 @@ class UserRead(UserBase):
                 "email": "user@example.com",
                 "full_name": "张三",
                 "is_verified": True,
-                "created_at": "2023-01-01 00:00:00",
-                "updated_at": "2023-01-02 00:00:00",
+                "created_at": "2023-01-01T00:00:00",
+                "updated_at": "2023-01-02T00:00:00",
                 "role_name": "user"
             }
         }
@@ -312,7 +312,7 @@ class UserResponse(BaseModel):
                     "full_name": "张三"
                 },
                 "uuid": "123e4567-e89b-12d3-a456-426614174000",
-                "timestamp": "2023-01-01 00:00:00"
+                "timestamp": "2023-01-01T00:00:00"
             }
         }
     )
