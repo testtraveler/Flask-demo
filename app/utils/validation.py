@@ -41,34 +41,6 @@ def validate_date(date_str: str, format: str='%Y-%m-%d') -> bool:
     except ValueError:
         return False
 
-
-def validate_service_order_time(start_time: Union[str, datetime], end_time: Union[str, datetime]) -> bool:
-    """验证订单时间有效性
-    
-    Args:
-        start_time: 开始时间(字符串或datetime对象)
-        end_time: 结束时间(字符串或datetime对象)
-    
-    Returns:
-        bool: True表示结束时间晚于开始时间
-    """
-    try:
-        # 处理字符串输入
-        if isinstance(start_time, str):
-            start = datetime.fromisoformat(start_time)
-        else:
-            start = start_time
-            
-        if isinstance(end_time, str):
-            end = datetime.fromisoformat(end_time)
-        else:
-            end = end_time
-            
-        return start < end
-    except (ValueError, TypeError):
-        return False
-
-
 def validate_coordinates(latitude: str, longitude: str) -> bool:
     """验证经纬度坐标"""
     try:

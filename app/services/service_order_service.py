@@ -9,7 +9,6 @@ from ..schemas.service_order_schema import (
     ServiceOrderResponse
 )
 from ..utils.response import APIResponse
-from ..utils.validation import validate_service_order_time
 
 class ServiceOrderService:
     """提供服务订单相关操作的业务逻辑服务
@@ -32,8 +31,8 @@ class ServiceOrderService:
             service_order_data (ServiceOrderCreate): 包含订单数据的创建数据传输对象
 
         Returns:
-            Tuple[ServiceOrderResponse, int]: 包含JSON响应数据和HTTP状态码的元组
-                ServiceOrderResponse: 包含操作结果的JSON响应对象
+            Tuple[APIResponse, int]: 包含JSON响应数据和HTTP状态码的元组
+                APIResponse: 包含操作结果的JSON响应对象
                 int: HTTP状态码(201表示成功，400表示验证错误，409表示冲突)
         """
         # 先创建订单实例(获取created_at)
@@ -46,10 +45,6 @@ class ServiceOrderService:
             duration_minutes=service_order_data.duration_minutes,
             address=service_order_data.address
         )
-
-        # 验证订单时间是否合法(使用created_at作为start_time)
-        if not validate_service_order_time(order.created_at, service_order_data.scheduled_time):
-            return APIResponse.validation_error("预定时间必须晚于创建时间")
         
         self.db.add(order)
         self.db.commit()
@@ -58,7 +53,7 @@ class ServiceOrderService:
         return APIResponse.created(
             data=order.to_dict(),
             message="订单创建成功"
-        ), 201
+        )
 
     def get_service_order_by_uuid(self, service_order_uuid: str) -> Optional[Tuple[APIResponse, int]]:
         """根据订单UUID查询订单详情
@@ -67,7 +62,7 @@ class ServiceOrderService:
             service_order_uuid (str): 订单的唯一标识符
 
         Returns:
-            Optional[Tuple[ServiceOrderResponse, int]]: 
+            Optional[Tuple[APIResponse, int]]: 
                 成功时返回包含订单详情的响应元组，
                 订单不存在时返回None
         """
@@ -95,18 +90,13 @@ class ServiceOrderService:
             service_order_data (ServiceOrderUpdate): 包含更新数据的传输对象
 
         Returns:
-            Tuple[ServiceOrderResponse, int]: 包含JSON响应数据和HTTP状态码的元组
-                ServiceOrderResponse: 包含操作结果的JSON响应对象
+            Tuple[APIResponse, int]: 包含JSON响应数据和HTTP状态码的元组
+                APIResponse: 包含操作结果的JSON响应对象
                 int: HTTP状态码(200表示成功，400表示验证错误，404表示未找到，409表示冲突)
         """
         service_order = self.db.query(ServiceOrder).filter(ServiceOrder.uuid == service_order_uuid).first()
         if not service_order:
             return APIResponse.not_found("未找到该订单")
-            
-        if service_order_data.scheduled_time:
-            if not validate_service_order_time(service_order.created_at, service_order_data.scheduled_time):
-                return APIResponse.validation_error("预定时间必须晚于创建时间")
-            service_order.scheduled_time = service_order_data.scheduled_time
             
         if service_order_data.duration_minutes:
             service_order.duration_minutes = service_order_data.duration_minutes
@@ -129,7 +119,7 @@ class ServiceOrderService:
         return APIResponse.success(
             data=service_order.to_dict(),
             message="订单更新成功"
-        ), 200
+        )
 
     def delete_service_order(self, service_order_uuid: str) -> Tuple[APIResponse, int]:
         """从系统中永久删除指定订单
@@ -138,8 +128,8 @@ class ServiceOrderService:
             service_order_uuid (str): 要删除的订单UUID
 
         Returns:
-            Tuple[ServiceOrderResponse, int]: 包含JSON响应数据和HTTP状态码的元组
-                ServiceOrderResponse: 包含操作结果的JSON响应对象
+            Tuple[APIResponse, int]: 包含JSON响应数据和HTTP状态码的元组
+                APIResponse: 包含操作结果的JSON响应对象
                 int: HTTP状态码(200表示成功，404表示未找到)
 
         Warning:
