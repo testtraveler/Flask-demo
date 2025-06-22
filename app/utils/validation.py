@@ -9,6 +9,7 @@ ALLOWED_SERVICE_ORDER_STATUS = ['pending','matched', 'in_progress', 'unpaid', 'c
 ALLOWED_SEVERITIES = ['Low', 'Medium', 'High', 'Critical']
 ALLOWED_ALERT_TYPES = ['System', 'Service', 'Billing', 'Security']
 ALLOWED_SERVICE_TYPES = ['日常陪伴', '医疗陪护', '家政服务', '代购服务', '其他']
+ALLOWED_COMPANION_SKILL_PROFICIENCY_LEVELS = ['Inexperienced','Competent', 'Skilled', 'Advanced', 'Expert']
 
 
 def validate_phone_number(phone: str) -> bool:
@@ -76,13 +77,11 @@ def validate_mac_address(mac_address: str) -> bool:
 
 def validate_service_order_status(status: str) -> bool:
     """验证订单状态"""
-    status_list = ALLOWED_SERVICE_ORDER_STATUS
-    return status in status_list
+    return status in ALLOWED_SERVICE_ORDER_STATUS
 
 def validate_user_role(role_name: str) -> bool:
     """验证用户角色"""
-    valid_roles = ALLOWED_ROLES
-    return role_name in valid_roles
+    return role_name in ALLOWED_ROLES
 
 def validate_user_uniqueness(db_session, phone_number: Optional[str], email: Optional[str], exclude_user_id: Optional[int] = None) -> bool:
     """验证用户手机号或邮箱是否唯一
@@ -125,9 +124,9 @@ def validate_service_type(service_type: str) -> bool:
     """验证服务类型"""
     return service_type in ALLOWED_SERVICE_TYPES
 
-def validate_proficiency_level(level: int) -> bool:
-    """验证技能熟练度(1-5)"""
-    return 1 <= level <= 5
+def validate_proficiency_level(level: str) -> bool:
+    """验证技能熟练度('Inexperienced','Competent', 'Skilled', 'Advanced', 'Expert')"""
+    return level in ALLOWED_COMPANION_SKILL_PROFICIENCY_LEVELS
 
 def validate_heart_rate(rate: int) -> bool:
     """验证心率范围(30-200)"""
@@ -143,13 +142,11 @@ def validate_diastolic_pressure(pressure: int) -> bool:
 
 def validate_severity(severity: str) -> bool:
     """验证严重程度"""
-    valid_severities = ALLOWED_SEVERITIES
-    return severity in valid_severities
+    return severity in ALLOWED_SEVERITIES
 
 def validate_alert_type(alert_type: str) -> bool:
     """验证告警类型"""
-    valid_types = ALLOWED_ALERT_TYPES
-    return alert_type in valid_types
+    return alert_type in ALLOWED_ALERT_TYPES
 
 def validate_feedback_rating(rating: int) -> bool:
     """验证反馈评分(1-5)"""

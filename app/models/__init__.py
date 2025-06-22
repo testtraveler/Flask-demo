@@ -74,7 +74,7 @@ class Base(DeclarativeBase):
         return str(UUID(bytes=self.uuid))
 
     def to_dict(self, exclude: list[str] = None) -> dict:
-        """序列化方法，自动将uuid转为字符串"""
+        """序列化方法，同时自动将uuid转为字符串"""
         exclude = exclude or []
         if 'uuid' not in exclude:
             exclude.append('uuid')

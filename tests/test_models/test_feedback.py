@@ -1,54 +1,46 @@
-# tests/test_feedback.py
 import unittest
-from app.db import engine
-from app.models import Base
-from app.models.feedback import Feedback
-from app.models.service_order import ServiceOrder
-from app.models.companion import Companion
-from app.models.user import User
+from uuid_extensions import uuid7, uuid7str
+from app import create_app
+from app.db import init_db, drop_db, get_db_session
 from app.models.user_role import UserRole
-from sqlalchemy.orm import sessionmaker
 from sqlalchemy import delete, inspect
-from datetime import datetime
 
-class TestFeedback(unittest.TestCase):
+class TestUserRole(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        """设置测试数据库和会话"""
-        cls.Session = sessionmaker(bind=engine)
-        Base.metadata.drop_all(engine)
-        Base.metadata.create_all(engine)
+        """设置测试应用和数据库"""
+        cls.app = create_app('development')
+        cls.app_context = cls.app.app_context()
+        cls.app_context.push()
+        cls.db_session = get_db_session()
+        init_db(cls.app)
 
     @classmethod
     def tearDownClass(cls):
         """清理测试数据库"""
-        Base.metadata.drop_all(engine)
+        cls.db_session.close()
+        drop_db(cls.app)
+        cls.app_context.pop()
 
     def setUp(self):
-        """为每个测试创建新会话"""
-        self.session = self.Session()
+        """为每个测试创建新会话并清理数据"""
+        self.session = get_db_session()
+        self.session.execute(delete(UserRole))
+        self.session.commit()
 
     def tearDown(self):
-        """回滚并关闭会话，清理测试数据"""
+        """回滚会话"""
         self.session.rollback()
-        # 额外清理：删除所有Feedback记录（确保测试间数据隔离）
-        self.session.execute(delete(Feedback))
-        self.session.commit()
-        self.session.close()
 
     def test_model_attributes(self):
-        """测试Feedback是否具有正确的属性"""
-        self.assertTrue(hasattr(Feedback, 'id'))
-        self.assertTrue(hasattr(Feedback, 'uuid'))
-        self.assertTrue(hasattr(Feedback, 'order_id'))
-        self.assertTrue(hasattr(Feedback, 'companion_id'))
-        self.assertTrue(hasattr(Feedback, 'rating'))
-        self.assertTrue(hasattr(Feedback, 'comment'))
-        self.assertTrue(hasattr(Feedback, 'created_at'))
+        """测试UserRole是否具有正确的属性"""
+        self.assertTrue(hasattr(UserRole, 'id'))
+        self.assertTrue(hasattr(UserRole, 'role_name'))
+        self.assertTrue(hasattr(UserRole, 'users'))
 
     def test_field_types_and_constraints(self):
         """测试字段类型和约束"""
-        columns = inspect(Feedback).columns
+        columns = inspect(UserRole).columns
         
         # 验证id字段
         self.assertEqual(columns.id.type.__class__.__name__, 'BIGINT')
@@ -60,267 +52,112 @@ class TestFeedback(unittest.TestCase):
         self.assertEqual(columns.uuid.type.length, 16)
         self.assertTrue(columns.uuid.unique)
         
-        # 验证order_id字段
-        self.assertEqual(columns.order_id.type.__class__.__name__, 'BIGINT')
-        self.assertFalse(columns.order_id.nullable)
-        self.assertTrue(columns.order_id.unique)
-        
-        # 验证companion_id字段
-        self.assertEqual(columns.companion_id.type.__class__.__name__, 'BIGINT')
-        self.assertFalse(columns.companion_id.nullable)
-        self.assertTrue(columns.companion_id.unique)
-        
-        # 验证rating字段
-        self.assertEqual(columns.rating.type.__class__.__name__, 'SMALLINT')
-        self.assertFalse(columns.rating.nullable)
-        
-        # 验证comment字段
-        self.assertEqual(columns.comment.type.__class__.__name__, 'TEXT')
-        self.assertFalse(columns.comment.nullable)
-        
-        # 验证created_at字段
-        self.assertEqual(columns.created_at.type.__class__.__name__, 'TIMESTAMP')
-        self.assertFalse(columns.created_at.nullable)
+        # 验证role_name字段
+        self.assertEqual(columns.role_name.type.__class__.__name__, 'VARCHAR')
+        self.assertEqual(columns.role_name.type.length, 20)
+        self.assertFalse(columns.role_name.nullable)
 
-    def test_create_feedback(self):
-        """测试创建新的Feedback"""
-        # 创建一个用户角色
-        role = UserRole(role_name='customer')
+    def test_create_role(self):
+        """测试创建新的UserRole"""
+        role = UserRole(role_name='test_role')
+        self.session.add(role)
+        self.session.commit()
+        retrieved = self.session.get(UserRole, role.id)
+        self.assertEqual(retrieved.role_name, 'test_role')
+        self.assertEqual(len(retrieved.uuid), 16)
+
+    def test_base_methods(self):
+        """测试Base类提供的方法"""
+        role = UserRole(role_name='test_base_methods')
         self.session.add(role)
         self.session.commit()
         
-        # 创建一个用户
-        user = User(
-            user_role_id=role.id,
-            phone_number='1234567890',
-            password_hash='test_hash',
-            full_name='Test User'
-        )
-        self.session.add(user)
-        self.session.commit()
+        # 测试get_by_uuid
+        retrieved = UserRole.get_by_uuid(self.session, role.uuid)
+        self.assertEqual(retrieved.id, role.id)
         
-        # 创建一个陪伴者
-        companion = Companion(
-            user_role_id=role.id,
-            phone_number='0987654321',
-            password_hash='test_hash',
-            full_name='Test Companion'
-        )
-        self.session.add(companion)
-        self.session.commit()
+        # 测试get_uuid_str_by_id
+        uuid_str = UserRole.get_uuid_str_by_id(self.session, role.id)
+        self.assertIsInstance(uuid_str, str)
+        self.assertEqual(len(uuid_str), 36)
         
-        # 创建一个服务订单
-        service_order = ServiceOrder(
-            customer_id=user.id,
-            companion_id=companion.id,
-            service_type_id=1,  # 假设存在一个服务类型ID为1
-            order_status_id=1,  # 假设存在一个订单状态ID为1
-            scheduled_time=datetime.utcnow(),
-            duration_minutes=60,
-            address='Test Address'
-        )
-        self.session.add(service_order)
-        self.session.commit()
+        # 测试get_id_by_uuid
+        retrieved_id = UserRole.get_id_by_uuid(self.session, role.uuid)
+        self.assertEqual(retrieved_id, role.id)
         
-        # 创建一个反馈
-        feedback = Feedback(
-            order_id=service_order.id,
-            rating=5,
-            comment='Excellent service!'
-        )
-        self.session.add(feedback)
-        self.session.commit()
+        # 测试get_uuid_by_id
+        uuid_bytes = UserRole.get_uuid_by_id(self.session, role.id)
+        self.assertIsInstance(uuid_bytes, bytes)
+        self.assertEqual(len(uuid_bytes), 16)
         
-        retrieved = self.session.get(Feedback, feedback.id)
-        self.assertEqual(retrieved.rating, 5)
-        self.assertEqual(retrieved.comment, 'Excellent service!')
-        self.assertIsNotNone(retrieved.uuid)  # 验证UUID自动生成
+        # 测试get_id_by_uuid
+        retrieved_id = UserRole.get_id_by_uuid(self.session, role.uuid)
+        self.assertEqual(retrieved_id, role.id)
+        
+        # 测试to_dict方法
+        role_dict = role.to_dict()
+        self.assertEqual(role_dict['role_name'], 'test_base_methods')
+        self.assertEqual(role_dict['uuid'], role.uuid_str)
 
-    def test_unique_order_id_constraint(self):
-        """测试服务订单ID唯一性约束"""
-        # 创建一个用户角色
-        role = UserRole(role_name='customer')
+    def test_role_relationship(self):
+        """测试与User模型的关系"""
+        role = UserRole(role_name='test_role')
         self.session.add(role)
         self.session.commit()
         
-        # 创建一个用户
-        user = User(
-            user_role_id=role.id,
-            phone_number='1234567890',
-            password_hash='test_hash',
-            full_name='Test User'
-        )
-        self.session.add(user)
+        self.assertTrue(hasattr(role, 'users'))
+        self.assertEqual(len(role.users), 0)
+        
+        from app.models.user import User
+        self.assertEqual(UserRole.users.property.argument, 'User')
+        self.assertEqual(UserRole.users.property.direction.name, 'ONETOMANY')
+
+    def test_unique_role_name_constraint(self):
+        """测试角色名称唯一性约束"""
+        role1 = UserRole(role_name='admin')
+        self.session.add(role1)
         self.session.commit()
         
-        # 创建一个陪伴者
-        companion = Companion(
-            user_role_id=role.id,
-            phone_number='0987654321',
-            password_hash='test_hash',
-            full_name='Test Companion'
-        )
-        self.session.add(companion)
-        self.session.commit()
-        
-        # 创建一个服务订单
-        service_order = ServiceOrder(
-            customer_id=user.id,
-            companion_id=companion.id,
-            service_type_id=1,  # 假设存在一个服务类型ID为1
-            order_status_id=1,  # 假设存在一个订单状态ID为1
-            scheduled_time=datetime.utcnow(),
-            duration_minutes=60,
-            address='Test Address'
-        )
-        self.session.add(service_order)
-        self.session.commit()
-        
-        # 创建第一个反馈
-        feedback1 = Feedback(
-            order_id=service_order.id,
-            rating=5,
-            comment='Excellent service!'
-        )
-        self.session.add(feedback1)
-        self.session.commit()
-        
-        # 创建第二个反馈，使用相同的order_id
-        feedback2 = Feedback(
-            order_id=service_order.id,
-            rating=4,
-            comment='Good service.'
-        )
-        self.session.add(feedback2)
+        role2 = UserRole(role_name='admin')
+        self.session.add(role2)
         with self.assertRaises(Exception):
-            self.session.commit()
-        self.session.rollback()
-
-    def test_rating_constraint(self):
-        """测试评分约束"""
-        # 创建一个用户角色
-        role = UserRole(role_name='customer')
-        self.session.add(role)
-        self.session.commit()
-        
-        # 创建一个用户
-        user = User(
-            user_role_id=role.id,
-            phone_number='1234567890',
-            password_hash='test_hash',
-            full_name='Test User'
-        )
-        self.session.add(user)
-        self.session.commit()
-        
-        # 创建一个陪伴者
-        companion = Companion(
-            user_role_id=role.id,
-            phone_number='0987654321',
-            password_hash='test_hash',
-            full_name='Test Companion'
-        )
-        self.session.add(companion)
-        self.session.commit()
-        
-        # 创建一个服务订单
-        service_order = ServiceOrder(
-            customer_id=user.id,
-            companion_id=companion.id,
-            service_type_id=1,  # 假设存在一个服务类型ID为1
-            order_status_id=1,  # 假设存在一个订单状态ID为1
-            scheduled_time=datetime.utcnow(),
-            duration_minutes=60,
-            address='Test Address'
-        )
-        self.session.add(service_order)
-        self.session.commit()
-        
-        # 测试有效评分
-        feedback = Feedback(
-            order_id=service_order.id,
-            rating=5,
-            comment='Excellent service!'
-        )
-        self.session.add(feedback)
-        self.session.commit()
-        
-        # 测试无效评分
-        with self.assertRaises(Exception):
-            feedback = Feedback(
-                order_id=service_order.id,
-                rating=6,  # 无效评分
-                comment='Excellent service!'
-            )
-            self.session.add(feedback)
             self.session.commit()
         self.session.rollback()
 
     def test_required_fields(self):
         """测试必填字段约束"""
         with self.assertRaises(Exception):
-            feedback = Feedback(
-                order_id=None,
-                rating=None,
-                comment=None
-            )
-            self.session.add(feedback)
+            role = UserRole(role_name=None)
+            self.session.add(role)
             self.session.commit()
         self.session.rollback()
 
-    def test_repr_method(self):
-        """测试__repr__方法"""
-        # 创建一个用户角色
-        role = UserRole(role_name='customer')
+    def test_boundary_conditions(self):
+        """测试边界条件"""
+        max_length_name = 'a' * 20
+        role = UserRole(role_name=max_length_name)
         self.session.add(role)
         self.session.commit()
         
-        # 创建一个用户
-        user = User(
-            user_role_id=role.id,
-            phone_number='1234567890',
-            password_hash='test_hash',
-            full_name='Test User'
-        )
-        self.session.add(user)
-        self.session.commit()
+        with self.assertRaises(Exception):
+            role = UserRole(role_name='a' * 21)
+            self.session.add(role)
+            self.session.commit()
+        self.session.rollback()
         
-        # 创建一个陪伴者
-        companion = Companion(
-            user_role_id=role.id,
-            phone_number='0987654321',
-            password_hash='test_hash',
-            full_name='Test Companion'
-        )
-        self.session.add(companion)
+        special_chars_name = '测试角色@#$%'
+        role = UserRole(role_name=special_chars_name)
+        self.session.add(role)
         self.session.commit()
-        
-        # 创建一个服务订单
-        service_order = ServiceOrder(
-            customer_id=user.id,
-            companion_id=companion.id,
-            service_type_id=1,  # 假设存在一个服务类型ID为1
-            order_status_id=1,  # 假设存在一个订单状态ID为1
-            scheduled_time=datetime.utcnow(),
-            duration_minutes=60,
-            address='Test Address'
-        )
-        self.session.add(service_order)
+
+    def test_repr_method(self):
+        """测试__repr__方法"""
+        role = UserRole(role_name='test_repr')
+        self.session.add(role)
         self.session.commit()
-        
-        # 创建一个反馈
-        feedback = Feedback(
-            order_id=service_order.id,
-            rating=5,
-            comment='Excellent service!'
-        )
-        self.session.add(feedback)
-        self.session.commit()
-        expected_repr = (f'<Feedback {feedback.id} uuid={feedback.uuid_str} '
-                         f'order_id={feedback.order_id} companion_id={feedback.companion_id} '
-                         f'rating={feedback.rating} comment={feedback.comment} '
-                         f'created_at={feedback.created_at}>')
-        self.assertEqual(repr(feedback), expected_repr)
+        expected_repr = (f'<UserRole {role.id} uuid={role.uuid_str} '
+                        f'role_name=test_repr>')
+        self.assertEqual(repr(role), expected_repr)
 
 if __name__ == '__main__':
     unittest.main()

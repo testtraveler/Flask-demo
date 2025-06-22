@@ -125,7 +125,7 @@ flask run
 ## 测试
 
 ```bash
-python -m unittest tests.test_models.test_feedback
+python -m unittest tests.test_models.test_health_metric
 ```
 
 ## 层级设计

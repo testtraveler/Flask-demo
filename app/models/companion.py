@@ -21,7 +21,7 @@ class Companion(Base):
     certification = relationship('Certification', back_populates='companions')
     skills = relationship('CompanionSkill', back_populates='companion')
     service_orders = relationship('ServiceOrder', back_populates='companion')
-    feedbacks = relationship('Feedback', back_populates='companion', lazy='dynamic')
+    feedbacks = relationship('Feedback', back_populates='companions', lazy='dynamic')
 
     def __init__(self, user_id: int, certification_id: str):
         self.id = user_id

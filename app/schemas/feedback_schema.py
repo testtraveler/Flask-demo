@@ -18,16 +18,22 @@ class FeedbackBase(BaseModel):
         examples=["123e4567-e89b-12d3-a456-426614174000"],
         exclude=True
     )
-    order_id: int = Field(
+    user_id: int = Field(
         ...,
         gt=0,
-        description="服务订单ID(关联service_orders.id)",
+        description="用户ID(关联users.id)",
         examples=[1]
     )
     companion_id: int = Field(
         ...,
         gt=0,
         description="陪伴者ID(关联companions.id)",
+        examples=[1]
+    )
+    order_id: int = Field(
+        ...,
+        gt=0,
+        description="服务订单ID(关联service_orders.id)",
         examples=[1]
     )
     rating: int = Field(
@@ -70,16 +76,22 @@ class FeedbackBase(BaseModel):
 
 class FeedbackCreate(BaseModel):
     """创建反馈请求模式"""
-    order_id: int = Field(
+    user_id: int = Field(
         ...,
         gt=0,
-        description="服务订单ID(关联service_orders.id)",
+        description="用户ID(关联users.id)",
         examples=[1]
     )
     companion_id: int = Field(
         ...,
         gt=0,
         description="陪伴者ID(关联companions.id)",
+        examples=[1]
+    )
+    order_id: int = Field(
+        ...,
+        gt=0,
+        description="服务订单ID(关联service_orders.id)",
         examples=[1]
     )
     rating: int = Field(

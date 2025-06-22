@@ -1,52 +1,46 @@
 import unittest
-from app.db import engine
-from app.models import Base
-from app.models.device_registry import DeviceRegistry
-from app.models.user import User
+from uuid_extensions import uuid7, uuid7str
+from app import create_app
+from app.db import init_db, drop_db, get_db_session
 from app.models.user_role import UserRole
-from sqlalchemy.orm import sessionmaker
 from sqlalchemy import delete, inspect
-from datetime import datetime
 
-class TestDeviceRegistry(unittest.TestCase):
+class TestUserRole(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        """设置测试数据库和会话"""
-        cls.Session = sessionmaker(bind=engine)
-        Base.metadata.drop_all(engine)
-        Base.metadata.create_all(engine)
+        """设置测试应用和数据库"""
+        cls.app = create_app('testing')  # 使用 'testing' 配置（确保使用测试数据库）
+        cls.app_context = cls.app.app_context()
+        cls.app_context.push()
+        cls.db_session = get_db_session()
+        init_db(cls.app)  # 初始化数据库
 
     @classmethod
     def tearDownClass(cls):
         """清理测试数据库"""
-        Base.metadata.drop_all(engine)
+        cls.db_session.close()
+        drop_db(cls.app)  # 清理数据库
+        cls.app_context.pop()
 
     def setUp(self):
-        """为每个测试创建新会话"""
-        self.session = self.Session()
+        """为每个测试创建新会话并清理数据"""
+        self.session = get_db_session()
+        self.session.execute(delete(UserRole))  # 清理 UserRole 表
+        self.session.commit()
 
     def tearDown(self):
-        """回滚并关闭会话，清理测试数据"""
+        """回滚会话"""
         self.session.rollback()
-        # 额外清理：删除所有DeviceRegistry记录（确保测试间数据隔离）
-        self.session.execute(delete(DeviceRegistry))
-        self.session.commit()
-        self.session.close()
 
     def test_model_attributes(self):
-        """测试DeviceRegistry是否具有正确的属性"""
-        self.assertTrue(hasattr(DeviceRegistry, 'id'))
-        self.assertTrue(hasattr(DeviceRegistry, 'uuid'))
-        self.assertTrue(hasattr(DeviceRegistry, 'user_id'))
-        self.assertTrue(hasattr(DeviceRegistry, 'device_type'))
-        self.assertTrue(hasattr(DeviceRegistry, 'mac_address'))
-        self.assertTrue(hasattr(DeviceRegistry, 'is_active'))
-        self.assertTrue(hasattr(DeviceRegistry, 'registered_at'))
-        self.assertTrue(hasattr(DeviceRegistry, 'last_active'))
+        """测试UserRole是否具有正确的属性"""
+        self.assertTrue(hasattr(UserRole, 'id'))
+        self.assertTrue(hasattr(UserRole, 'role_name'))
+        self.assertTrue(hasattr(UserRole, 'users'))
 
     def test_field_types_and_constraints(self):
         """测试字段类型和约束"""
-        columns = inspect(DeviceRegistry).columns
+        columns = inspect(UserRole).columns
         
         # 验证id字段
         self.assertEqual(columns.id.type.__class__.__name__, 'BIGINT')
@@ -58,221 +52,108 @@ class TestDeviceRegistry(unittest.TestCase):
         self.assertEqual(columns.uuid.type.length, 16)
         self.assertTrue(columns.uuid.unique)
         
-        # 验证user_id字段
-        self.assertEqual(columns.user_id.type.__class__.__name__, 'BIGINT')
-        self.assertFalse(columns.user_id.nullable)
-        
-        # 验证device_type字段
-        self.assertEqual(columns.device_type.type.__class__.__name__, 'VARCHAR')
-        self.assertEqual(columns.device_type.type.length, 20)
-        self.assertFalse(columns.device_type.nullable)
-        
-        # 验证mac_address字段
-        self.assertEqual(columns.mac_address.type.__class__.__name__, 'VARCHAR')
-        self.assertEqual(columns.mac_address.type.length, 17)
-        self.assertFalse(columns.mac_address.nullable)
-        
-        # 验证is_active字段
-        self.assertEqual(columns.is_active.type.__class__.__name__, 'BOOLEAN')
-        self.assertFalse(columns.is_active.nullable)
-        
-        # 验证registered_at字段
-        self.assertEqual(columns.registered_at.type.__class__.__name__, 'TIMESTAMP')
-        self.assertFalse(columns.registered_at.nullable)
-        
-        # 验证last_active字段
-        self.assertEqual(columns.last_active.type.__class__.__name__, 'TIMESTAMP')
-        self.assertTrue(columns.last_active.nullable)
+        # 验证role_name字段
+        self.assertEqual(columns.role_name.type.__class__.__name__, 'VARCHAR')
+        self.assertEqual(columns.role_name.type.length, 20)
+        self.assertFalse(columns.role_name.nullable)
 
-    def test_create_device_registry(self):
-        """测试创建新的DeviceRegistry"""
-        # 创建一个用户角色
-        role = UserRole(role_name='customer')
+    def test_create_role(self):
+        """测试创建新的UserRole"""
+        role = UserRole(role_name='test_role')
+        self.session.add(role)
+        self.session.commit()
+        retrieved = self.session.get(UserRole, role.id)
+        self.assertEqual(retrieved.role_name, 'test_role')
+        self.assertEqual(len(retrieved.uuid), 16)
+
+    def test_base_methods(self):
+        """测试Base类提供的方法"""
+        role = UserRole(role_name='test_base_methods')
         self.session.add(role)
         self.session.commit()
         
-        # 创建一个用户
-        user = User(
-            user_role_id=role.id,
-            phone_number='1234567890',
-            password_hash='test_hash',
-            full_name='Test User'
-        )
-        self.session.add(user)
-        self.session.commit()
+        # 测试get_by_uuid
+        retrieved = UserRole.get_by_uuid(self.session, role.uuid)
+        self.assertEqual(retrieved.id, role.id)
         
-        # 创建一个设备注册
-        device_registry = DeviceRegistry(
-            user_id=user.id,
-            device_type='Test Device',
-            mac_address='00:11:22:33:44:55'
-        )
-        self.session.add(device_registry)
-        self.session.commit()
+        # 测试get_uuid_str_by_id
+        uuid_str = UserRole.get_uuid_str_by_id(self.session, role.id)
+        self.assertIsInstance(uuid_str, str)
+        self.assertEqual(len(uuid_str), 36)
         
-        retrieved = self.session.get(DeviceRegistry, device_registry.id)
-        self.assertEqual(retrieved.device_type, 'Test Device')
-        self.assertEqual(retrieved.mac_address, '00:11:22:33:44:55')
-        self.assertIsNotNone(retrieved.uuid)  # 验证UUID自动生成
+        # 测试get_id_by_uuid
+        retrieved_id = UserRole.get_id_by_uuid(self.session, role.uuid)
+        self.assertEqual(retrieved_id, role.id)
+        
+        # 测试get_uuid_by_id
+        uuid_bytes = UserRole.get_uuid_by_id(self.session, role.id)
+        self.assertIsInstance(uuid_bytes, bytes)
+        self.assertEqual(len(uuid_bytes), 16)
+        
+        # 测试to_dict方法
+        role_dict = role.to_dict()
+        self.assertEqual(role_dict['role_name'], 'test_base_methods')
+        self.assertEqual(role_dict['uuid'], role.uuid_str)
 
-    def test_unique_user_id_constraint(self):
-        """测试用户ID唯一性约束"""
-        # 创建一个用户角色
-        role = UserRole(role_name='customer')
+    def test_role_relationship(self):
+        """测试与User模型的关系"""
+        role = UserRole(role_name='test_role')
         self.session.add(role)
         self.session.commit()
         
-        # 创建一个用户
-        user = User(
-            user_role_id=role.id,
-            phone_number='1234567890',
-            password_hash='test_hash',
-            full_name='Test User'
-        )
-        self.session.add(user)
+        self.assertTrue(hasattr(role, 'users'))
+        self.assertEqual(len(role.users), 0)
+        
+        from app.models.user import User
+        self.assertEqual(UserRole.users.property.argument, 'User')
+        self.assertEqual(UserRole.users.property.direction.name, 'ONETOMANY')
+
+    def test_unique_role_name_constraint(self):
+        """测试角色名称唯一性约束"""
+        role1 = UserRole(role_name='admin')
+        self.session.add(role1)
         self.session.commit()
         
-        # 创建第一个设备注册
-        device_registry1 = DeviceRegistry(
-            user_id=user.id,
-            device_type='Test Device 1',
-            mac_address='00:11:22:33:44:55'
-        )
-        self.session.add(device_registry1)
-        self.session.commit()
-        
-        # 创建第二个设备注册，使用相同的user_id
-        device_registry2 = DeviceRegistry(
-            user_id=user.id,
-            device_type='Test Device 2',
-            mac_address='00:11:22:33:44:66'
-        )
-        self.session.add(device_registry2)
+        role2 = UserRole(role_name='admin')
+        self.session.add(role2)
         with self.assertRaises(Exception):
             self.session.commit()
         self.session.rollback()
 
-    def test_unique_mac_address_constraint(self):
-        """测试MAC地址唯一性约束"""
-        # 创建一个用户角色
-        role = UserRole(role_name='customer')
-        self.session.add(role)
-        self.session.commit()
-        
-        # 创建一个用户
-        user = User(
-            user_role_id=role.id,
-            phone_number='1234567890',
-            password_hash='test_hash',
-            full_name='Test User'
-        )
-        self.session.add(user)
-        self.session.commit()
-        
-        # 创建第一个设备注册
-        device_registry1 = DeviceRegistry(
-            user_id=user.id,
-            device_type='Test Device 1',
-            mac_address='00:11:22:33:44:55'
-        )
-        self.session.add(device_registry1)
-        self.session.commit()
-        
-        # 创建第二个设备注册，使用相同的mac_address
-        device_registry2 = DeviceRegistry(
-            user_id=user.id,
-            device_type='Test Device 2',
-            mac_address='00:11:22:33:44:55'
-        )
-        self.session.add(device_registry2)
+    def test_required_fields(self):
+        """测试必填字段约束"""
         with self.assertRaises(Exception):
+            role = UserRole(role_name=None)
+            self.session.add(role)
             self.session.commit()
         self.session.rollback()
 
-    def test_valid_mac_address(self):
-        """测试有效的MAC地址"""
-        # 创建一个用户角色
-        role = UserRole(role_name='customer')
+    def test_boundary_conditions(self):
+        """测试边界条件"""
+        max_length_name = 'a' * 20
+        role = UserRole(role_name=max_length_name)
         self.session.add(role)
         self.session.commit()
         
-        # 创建一个用户
-        user = User(
-            user_role_id=role.id,
-            phone_number='1234567890',
-            password_hash='test_hash',
-            full_name='Test User'
-        )
-        self.session.add(user)
-        self.session.commit()
-        
-        # 创建一个设备注册
-        device_registry = DeviceRegistry(
-            user_id=user.id,
-            device_type='Test Device',
-            mac_address='00:11:22:33:44:55'
-        )
-        self.session.add(device_registry)
-        self.session.commit()
-
-    def test_invalid_mac_address(self):
-        """测试无效的MAC地址"""
-        # 创建一个用户角色
-        role = UserRole(role_name='customer')
-        self.session.add(role)
-        self.session.commit()
-        
-        # 创建一个用户
-        user = User(
-            user_role_id=role.id,
-            phone_number='1234567890',
-            password_hash='test_hash',
-            full_name='Test User'
-        )
-        self.session.add(user)
-        self.session.commit()
-        
-        # 创建一个设备注册，使用无效的MAC地址
         with self.assertRaises(Exception):
-            device_registry = DeviceRegistry(
-                user_id=user.id,
-                device_type='Test Device',
-                mac_address='invalid_mac_address'
-            )
-            self.session.add(device_registry)
+            role = UserRole(role_name='a' * 21)
+            self.session.add(role)
             self.session.commit()
         self.session.rollback()
+        
+        special_chars_name = '测试角色@#$%'
+        role = UserRole(role_name=special_chars_name)
+        self.session.add(role)
+        self.session.commit()
 
     def test_repr_method(self):
         """测试__repr__方法"""
-        # 创建一个用户角色
-        role = UserRole(role_name='customer')
+        role = UserRole(role_name='test_repr')
         self.session.add(role)
         self.session.commit()
-        
-        # 创建一个用户
-        user = User(
-            user_role_id=role.id,
-            phone_number='1234567890',
-            password_hash='test_hash',
-            full_name='Test User'
-        )
-        self.session.add(user)
-        self.session.commit()
-        
-        # 创建一个设备注册
-        device_registry = DeviceRegistry(
-            user_id=user.id,
-            device_type='Test Device',
-            mac_address='00:11:22:33:44:55'
-        )
-        self.session.add(device_registry)
-        self.session.commit()
-        expected_repr = (f'<Device {device_registry.id} uuid={device_registry.uuid_str}'
-                        f'user_id={device_registry.user_id} device_type=Test Device'
-                        f'mac_address=00:11:22:33:44:55 is_active=True'
-                        f'registered_at={device_registry.registered_at} last_active={device_registry.last_active}>')
-        self.assertEqual(repr(device_registry), expected_repr)
+        expected_repr = (f'<UserRole {role.id} uuid={role.uuid_str} '
+                        f'role_name=test_repr>')
+        self.assertEqual(repr(role), expected_repr)
 
 if __name__ == '__main__':
     unittest.main()

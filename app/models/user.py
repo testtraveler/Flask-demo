@@ -34,6 +34,7 @@ class User(Base):
     locations = relationship('Location', back_populates='user')
     health_metrics = relationship('HealthMetric', back_populates='user')
     alerts = relationship('Alert', back_populates='user')
+    feedbacks = relationship('Feedback', back_populates='user')
 
     def __init__(self, user_role_id: int, phone_number: str, email: str, password_hash: str, password_salt: str, full_name: str,
                  ):

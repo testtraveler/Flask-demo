@@ -51,12 +51,12 @@ class LocationBase(BaseModel):
     )
 
     @field_validator('latitude', 'longitude')
-    def validate_coords(cls, v, field):
+    def validate_coords(cls, v, info):
         if not validate_coordinates(
-            v if field.name == 'latitude' else 0,
-            v if field.name == 'longitude' else 0
+            v if info.field_name == 'latitude' else 0,
+            v if info.field_name == 'longitude' else 0
         ):
-            raise ValueError(f'无效的{field.name}值')
+            raise ValueError(f'无效的{info.field_name}值')
         return v
 
     model_config = ConfigDict(
@@ -104,12 +104,12 @@ class LocationCreate(BaseModel):
     )
 
     @field_validator('latitude', 'longitude')
-    def validate_coords(cls, v, field):
+    def validate_coords(cls, v, info):
         if not validate_coordinates(
-            v if field.name == 'latitude' else 0,
-            v if field.name == 'longitude' else 0
+            v if info.field_name == 'latitude' else 0,
+            v if info.field_name == 'longitude' else 0
         ):
-            raise ValueError(f'无效的{field.name}值')
+            raise ValueError(f'无效的{info.field_name}值')
         return v
 
     model_config = ConfigDict(
@@ -169,12 +169,12 @@ class LocationUpdate(BaseModel):
     )
 
     @field_validator('latitude', 'longitude')
-    def validate_coords(cls, v, field):
-        if v is not None and not validate_coordinates(
-            v if field.name == 'latitude' else 0,
-            v if field.name == 'longitude' else 0
+    def validate_coords(cls, v, info):
+        if not validate_coordinates(
+            v if info.field_name == 'latitude' else 0,
+            v if info.field_name == 'longitude' else 0
         ):
-            raise ValueError(f'无效的{field.name}值')
+            raise ValueError(f'无效的{info.field_name}值')
         return v
 
     model_config = ConfigDict(

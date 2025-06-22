@@ -27,12 +27,12 @@ class HealthMetric(Base):
     user = relationship('User', back_populates='health_metrics')
     device = relationship('DeviceRegistry', back_populates='health_metrics')
 
-    def __init__(self, user_id: int, device_id: int, heart_rate: int, blood_pressure: str,
-                 fall_detected: bool):
+    def __init__(self, user_id: int, device_id: int, heart_rate: int, systolic_pressure: int, diastolic_pressure: int, fall_detected: bool):
         self.user_id = user_id
         self.device_id = device_id
         self.heart_rate = heart_rate
-        self.blood_pressure = blood_pressure
+        self.systolic_pressure = systolic_pressure
+        self.diastolic_pressure = diastolic_pressure
         self.fall_detected = fall_detected
 
     def __repr__(self):
