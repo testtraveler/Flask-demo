@@ -33,7 +33,7 @@ class ServiceOrderService:
         Returns:
             Tuple[APIResponse, int]: 包含JSON响应数据和HTTP状态码的元组
                 APIResponse: 包含操作结果的JSON响应对象
-                int: HTTP状态码(201表示成功，400表示验证错误，409表示冲突)
+                int: HTTP状态码
         """
         # 先创建订单实例(获取created_at)
         order = ServiceOrder(
@@ -96,7 +96,7 @@ class ServiceOrderService:
         Returns:
             Tuple[APIResponse, int]: 包含JSON响应数据和HTTP状态码的元组
                 APIResponse: 包含操作结果的JSON响应对象
-                int: HTTP状态码(200表示成功，400表示验证错误，404表示未找到，409表示冲突)
+                int: HTTP状态码
         """
         service_order_id = ServiceOrder.get_id_by_uuid(self.db, service_order_uuid)
         if not service_order_id:
@@ -139,7 +139,7 @@ class ServiceOrderService:
         Returns:
             Tuple[APIResponse, int]: 包含JSON响应数据和HTTP状态码的元组
                 APIResponse: 包含操作结果的JSON响应对象
-                int: HTTP状态码(200表示成功，404表示未找到)
+                int: HTTP状态码
 
         Warning:
             此操作不可逆，会永久删除订单数据

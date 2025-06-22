@@ -8,7 +8,7 @@ class APIResponse:
     
     @staticmethod
     def success(data=None, message="操作成功", code=200):
-        """成功响应"""
+        """200成功响应"""
         response = {
             'success': True,
             'code': code,

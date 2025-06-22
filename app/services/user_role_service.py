@@ -33,7 +33,7 @@ class UserRoleService:
         Returns:
             Tuple[APIResponse, int]: 包含JSON响应数据和HTTP状态码的元组
                 APIResponse: 包含操作结果的JSON响应对象
-                int: HTTP状态码(200表示成功,400表示验证错误,409表示冲突)
+                int: HTTP状态码
 
         Raises:
             ValueError: 当角色名称验证失败时
@@ -103,7 +103,7 @@ class UserRoleService:
         Returns:
             Tuple[APIResponse, int]: 包含JSON响应数据和HTTP状态码的元组
                 APIResponse: 包含操作结果的JSON响应对象
-                int: HTTP状态码(200表示成功,400表示验证错误,404表示未找到,409表示冲突)
+                int: HTTP状态码
         """
         role_id = UserRole.get_id_by_uuid(self.db, role_uuid)
         if not role_id:
@@ -144,7 +144,7 @@ class UserRoleService:
         Returns:
             Tuple[APIResponse, int]: 包含JSON响应数据和HTTP状态码的元组
                 APIResponse: 包含操作结果的JSON响应对象
-                int: HTTP状态码(200表示成功,404表示未找到)
+                int: HTTP状态码
 
         Warning:
             此操作不可逆,会永久删除角色数据

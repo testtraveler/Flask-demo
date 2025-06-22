@@ -33,7 +33,7 @@ class PetService:
         Returns:
             Tuple[APIResponse, int]: 包含JSON响应数据和HTTP状态码的元组
                 APIResponse: 包含操作结果的JSON响应对象
-                int: HTTP状态码(201表示成功，400表示验证错误)
+                int: HTTP状态码
         """
         # 创建新宠物
         pet = Pet(
@@ -93,7 +93,7 @@ class PetService:
         Returns:
             Tuple[APIResponse, int]: 包含JSON响应数据和HTTP状态码的元组
                 APIResponse: 包含操作结果的JSON响应对象
-                int: HTTP状态码(200表示成功，404表示未找到)
+                int: HTTP状态码
         """
         pet_id = Pet.get_id_by_uuid(self.db, pet_uuid)
         
@@ -131,7 +131,7 @@ class PetService:
         Returns:
             Tuple[APIResponse, int]: 包含JSON响应数据和HTTP状态码的元组
                 APIResponse: 包含操作结果的JSON响应对象
-                int: HTTP状态码(200表示成功，404表示未找到)
+                int: HTTP状态码
 
         Warning:
             此操作不可逆，会永久删除宠物数据

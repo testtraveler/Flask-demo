@@ -33,7 +33,7 @@ class CertificationService:
         Returns:
             Tuple[APIResponse, int]: 包含JSON响应数据和HTTP状态码的元组
                 APIResponse: 包含操作结果的JSON响应对象
-                int: HTTP状态码(201表示成功，400表示验证错误)
+                int: HTTP状态码
         """
         # 基本非空检查
         if not cert_data.name:
@@ -100,7 +100,7 @@ class CertificationService:
         Returns:
             Tuple[APIResponse, int]: 包含JSON响应数据和HTTP状态码的元组
                 APIResponse: 包含操作结果的JSON响应对象
-                int: HTTP状态码(200表示成功，400表示验证错误，404表示未找到)
+                int: HTTP状态码
         """
         certification_id = Certification.get_id_by_uuid(self.db, cert_uuid)
         if not certification_id:
@@ -140,7 +140,7 @@ class CertificationService:
         Returns:
             Tuple[APIResponse, int]: 包含JSON响应数据和HTTP状态码的元组
                 APIResponse: 包含操作结果的JSON响应对象
-                int: HTTP状态码(200表示成功，404表示未找到)
+                int: HTTP状态码
 
         Warning:
             此操作不可逆，会永久删除认证数据

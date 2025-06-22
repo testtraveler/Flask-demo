@@ -41,7 +41,7 @@ class UserService:
         Returns:
             Tuple[APIResponse, int]: 包含JSON响应数据和HTTP状态码的元组
                 APIResponse: 包含操作结果的JSON响应对象
-                int: HTTP状态码(201表示成功, 400表示验证错误, 409表示冲突)
+                int: HTTP状态码
         """
         # 验证手机号格式
         if user_data.phone_number and not validate_phone_number(user_data.phone_number):
@@ -126,7 +126,7 @@ class UserService:
         Returns:
             Tuple[APIResponse, int]: 包含JSON响应数据和HTTP状态码的元组
                 APIResponse: 包含操作结果的JSON响应对象
-                int: HTTP状态码(200表示成功, 400表示验证错误, 404表示未找到, 409表示冲突)
+                int: HTTP状态码
         """
         user_id = User.get_id_by_uuid(self.db, user_uuid)
         if not user_id:
@@ -190,7 +190,7 @@ class UserService:
         Returns:
             Tuple[APIResponse, int]: 包含JSON响应数据和HTTP状态码的元组
                 APIResponse: 包含操作结果的JSON响应对象
-                int: HTTP状态码(200表示成功, 404表示未找到)
+                int: HTTP状态码
 
         Warning:
             此操作不可逆, 会永久删除用户数据
@@ -218,7 +218,7 @@ class UserService:
         Returns:
             Tuple[APIResponse, int]: 包含JSON响应数据和HTTP状态码的元组
                 APIResponse: 包含操作结果的JSON响应对象
-                int: HTTP状态码(200表示成功, 400表示验证错误, 404表示未找到)
+                int: HTTP状态码
         """
         user_id = User.get_id_by_uuid(self.db, user_uuid)
         if not user_id:

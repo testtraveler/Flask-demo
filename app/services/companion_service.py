@@ -34,7 +34,7 @@ class CompanionService:
         Returns:
             Tuple[APIResponse, int]: 包含JSON响应数据和HTTP状态码的元组
                 APIResponse: 包含操作结果的JSON响应对象
-                int: HTTP状态码(201表示成功，422表示验证错误， 500表示服务器错误)
+                int: HTTP状态码
         """
         # 基本验证
         if not companion_data.user_id:
@@ -114,7 +114,7 @@ class CompanionService:
         Returns:
             Tuple[APIResponse, int]: 包含JSON响应数据和HTTP状态码的元组
                 APIResponse: 包含操作结果的JSON响应对象
-                int: HTTP状态码(200表示成功，400表示验证错误，404表示未找到)
+                int: HTTP状态码
         """
         id = Companion.get_id_by_uuid(self.db, companion_uuid)
         if not id:
@@ -151,7 +151,7 @@ class CompanionService:
         Returns:
             Tuple[APIResponse, int]: 包含JSON响应数据和HTTP状态码的元组
                 APIResponse: 包含操作结果的JSON响应对象
-                int: HTTP状态码(200表示成功，404表示未找到)
+                int: HTTP状态码
 
         Warning:
             此操作不可逆，会永久删除陪伴者数据
