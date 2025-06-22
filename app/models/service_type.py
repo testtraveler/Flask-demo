@@ -1,7 +1,7 @@
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.dialects.mysql import BIGINT, TEXT, BINARY, VARCHAR
 from uuid_extensions import uuid7
-
+from typing import Optional
 from . import Base
 
 
@@ -17,7 +17,7 @@ class ServiceType(Base):
     service_orders = relationship('ServiceOrder', back_populates='service_type')
     companion_skills = relationship('CompanionSkill', back_populates='service_type')
 
-    def __init__(self, name: str, description: str):
+    def __init__(self, name: str, description: Optional[str] = None):
         self.name = name
         self.description = description
 

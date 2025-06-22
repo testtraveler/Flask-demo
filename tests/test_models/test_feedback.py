@@ -1,3 +1,4 @@
+# tests/test_feedback.py
 import unittest
 from app.db import engine
 from app.models import Base
@@ -62,10 +63,12 @@ class TestFeedback(unittest.TestCase):
         # 验证order_id字段
         self.assertEqual(columns.order_id.type.__class__.__name__, 'BIGINT')
         self.assertFalse(columns.order_id.nullable)
+        self.assertTrue(columns.order_id.unique)
         
         # 验证companion_id字段
         self.assertEqual(columns.companion_id.type.__class__.__name__, 'BIGINT')
         self.assertFalse(columns.companion_id.nullable)
+        self.assertTrue(columns.companion_id.unique)
         
         # 验证rating字段
         self.assertEqual(columns.rating.type.__class__.__name__, 'SMALLINT')
@@ -313,10 +316,10 @@ class TestFeedback(unittest.TestCase):
         )
         self.session.add(feedback)
         self.session.commit()
-        expected_repr = (f'<Feedback {feedback.id} uuid={feedback.uuid_str}'
-                        f' order_id={feedback.order_id} companion_id={feedback.companion_id}'
-                        f' rating=5 comment=Excellent service!'
-                        f' created_at={feedback.created_at}>')
+        expected_repr = (f'<Feedback {feedback.id} uuid={feedback.uuid_str} '
+                         f'order_id={feedback.order_id} companion_id={feedback.companion_id} '
+                         f'rating={feedback.rating} comment={feedback.comment} '
+                         f'created_at={feedback.created_at}>')
         self.assertEqual(repr(feedback), expected_repr)
 
 if __name__ == '__main__':

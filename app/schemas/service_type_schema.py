@@ -35,7 +35,7 @@ class ServiceTypeBase(BaseModel):
 
     @field_validator('name')
     def validate_service_type(cls, v):
-        if not validate_service_type(v):
+        if v is not None and not validate_service_type(v):
             raise ValueError('Invalid service type')
         return v
 
@@ -60,8 +60,8 @@ class ServiceTypeCreate(BaseModel):
         description="服务类型名称",
         examples=["日常陪伴"]
     )
-    description: str = Field(
-        ...,
+    description: Optional[str] = Field(
+        None,
         max_length=1000,
         description="服务类型描述",
         examples=["提供日常陪伴、聊天、散步等服务"]
@@ -69,7 +69,7 @@ class ServiceTypeCreate(BaseModel):
 
     @field_validator('name')
     def validate_service_type(cls, v):
-        if not validate_service_type(v):
+        if v is not None and not validate_service_type(v):
             raise ValueError('Invalid service type')
         return v
 
@@ -87,6 +87,13 @@ class ServiceTypeRead(ServiceTypeBase):
     """Response schema for reading a ServiceType"""
     id: int = Field(..., description="服务类型ID", examples=[1])
     uuid: bytes | str = Field(..., description="服务类型UUID", examples=["123e4567-e89b-12d3-a456-426614174000"])
+    
+    description: Optional[str] = Field(
+        None,
+        max_length=1000,
+        description="服务类型描述",
+        examples=["提供日常陪伴、聊天、散步等服务"]
+    )
     
     @field_validator('uuid', mode='before')
     def convert_uuid_to_bytes(cls, v):

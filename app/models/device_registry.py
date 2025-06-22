@@ -1,10 +1,10 @@
 from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
 from sqlalchemy.exc import DataError
 from sqlalchemy import TIMESTAMP, ForeignKey
+from sqlalchemy.sql import func
 from sqlalchemy.dialects.mysql import VARCHAR, BOOLEAN, BIGINT, BINARY
 from datetime import datetime
 from uuid_extensions import uuid7
-from ..utils import mysql_timestamp
 from ..utils.validation import validate_mac_address
 
 from . import Base
@@ -20,7 +20,7 @@ class DeviceRegistry(Base):
     device_type: Mapped[str] = mapped_column(VARCHAR(20), nullable=False, comment='设备类型')
     mac_address: Mapped[str] = mapped_column(VARCHAR(17), unique=True, nullable=False, comment='MAC地址')
     is_active: Mapped[bool] = mapped_column(BOOLEAN, default=True, nullable=False, comment='是否激活')
-    registered_at: Mapped[datetime] = mapped_column(TIMESTAMP, default=mysql_timestamp(), nullable=False, comment='注册时间')
+    registered_at: Mapped[datetime] = mapped_column(TIMESTAMP, server_default=func.current_timestamp(), comment='注册时间')
     last_active: Mapped[datetime] = mapped_column(TIMESTAMP, comment='最后活跃时间')
 
     user = relationship('User', back_populates='devices')

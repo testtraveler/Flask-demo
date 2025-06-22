@@ -1,9 +1,9 @@
 from sqlalchemy.orm import Mapped, mapped_column, relationship, object_session
 from sqlalchemy import Integer, ForeignKey, event
 from sqlalchemy.dialects.mysql import VARCHAR, TIMESTAMP, BIGINT, BINARY
+from sqlalchemy.sql import func
 from datetime import datetime
 from uuid_extensions import uuid7
-from ..utils import mysql_timestamp
 
 from . import Base
 
@@ -21,7 +21,7 @@ class ServiceOrder(Base):
     scheduled_time: Mapped[datetime] = mapped_column(TIMESTAMP, nullable=False, comment='预约时间')
     duration_minutes: Mapped[int] = mapped_column(Integer, nullable=False, comment='服务时长(分钟)')
     address: Mapped[str] = mapped_column(VARCHAR(255), nullable=False, comment='服务地址')
-    created_at: Mapped[datetime] = mapped_column(TIMESTAMP, server_default=mysql_timestamp(), comment='创建时间')
+    created_at: Mapped[datetime] = mapped_column(TIMESTAMP, server_default=func.current_timestamp(), comment='创建时间')
     completed_at: Mapped[datetime] = mapped_column(TIMESTAMP, nullable=True, comment='完成时间')
 
     customer = relationship('User', foreign_keys=[customer_id], back_populates='service_orders')
@@ -63,4 +63,4 @@ def set_completed_at_when_completed(target, value, oldvalue, initiator):
     
     # If the new status is 'completed' and completed_at is not already set
     if new_status and new_status.status == 'completed' and target.completed_at is None:
-        target.completed_at = mysql_timestamp()
+        target.completed_at = func.current_timestamp()

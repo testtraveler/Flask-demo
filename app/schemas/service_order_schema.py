@@ -3,6 +3,7 @@ from datetime import datetime
 from pydantic import BaseModel, Field, field_validator, ConfigDict
 from typing import Optional
 from ..utils.validation import validate_service_order_time
+from ..utils import mysql_timestamp
 
 class ServiceOrderBase(BaseModel):
     """服务订单基础模式"""
@@ -72,8 +73,8 @@ class ServiceOrderBase(BaseModel):
 
     @field_validator('scheduled_time')
     def validate_future_time(cls, v):
-        if not validate_service_order_time(v):
-            raise ValueError('预定时间必须是将来的时间')
+        if not validate_service_order_time(mysql_timestamp(), v):
+            raise ValueError(f'预定时间必须晚于当前时间, current_time: {mysql_timestamp()}, scheduled_time: {v}')
         return v
 
     model_config = ConfigDict(
@@ -141,8 +142,8 @@ class ServiceOrderCreate(BaseModel):
 
     @field_validator('scheduled_time')
     def validate_future_time(cls, v):
-        if not validate_service_order_time(v):
-            raise ValueError('预定时间必须是将来的时间')
+        if not validate_service_order_time(mysql_timestamp(), v):
+            raise ValueError(f'预定时间必须晚于当前时间, current_time: {mysql_timestamp()}, scheduled_time: {v}')
         return v
 
     model_config = ConfigDict(
@@ -231,8 +232,8 @@ class ServiceOrderUpdate(BaseModel):
 
     @field_validator('scheduled_time')
     def validate_future_time(cls, v):
-        if v is not None and not validate_service_order_time(v):
-            raise ValueError('预定时间必须是将来的时间')
+        if v is not None and not validate_service_order_time(mysql_timestamp(), v):
+            raise ValueError(f'预定时间必须晚于当前时间, current_time: {mysql_timestamp()}, scheduled_time: {v}')
         return v
 
     model_config = ConfigDict(

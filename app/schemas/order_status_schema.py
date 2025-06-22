@@ -18,9 +18,9 @@ class OrderStatusBase(BaseModel):
         examples=["123e4567-e89b-12d3-a456-426614174000"],
         exclude=True
     )
-    status: Literal['pending', 'matched', 'in_progress', 'completed', 'cancelled', 'failed'] = Field(
+    status: Literal['pending', 'matched', 'in_progress', 'unpaid', 'completed', 'cancelled', 'failed'] = Field(
         ...,
-        description="订单状态(pending/matched/in_progress/completed/cancelled/failed)",
+        description="订单状态(pending/matched/in_progress/unpaid/completed/cancelled/failed)",
         examples=["pending"]
     )
 
@@ -43,7 +43,7 @@ class OrderStatusBase(BaseModel):
 
 class OrderStatusCreate(BaseModel):
     """创建订单状态请求模式"""
-    status: Literal['pending', 'matched', 'in_progress', 'completed', 'cancelled', 'failed'] = Field(
+    status: Literal['pending', 'matched', 'in_progress', 'unpaid', 'completed', 'cancelled', 'failed'] = Field(
         ...,
         description="订单状态",
         examples=["pending"]
@@ -89,7 +89,7 @@ class OrderStatusRead(OrderStatusBase):
 
 class OrderStatusUpdate(BaseModel):
     """更新订单状态请求模式"""
-    status: Literal['pending', 'matched', 'in_progress', 'completed', 'cancelled', 'failed'] = Field(
+    status: Literal['pending', 'matched', 'in_progress', 'unpaid', 'completed', 'cancelled', 'failed'] = Field(
         ...,
         description="新订单状态",
         examples=["completed"]

@@ -5,8 +5,7 @@ from ..models.user_role import UserRole
 from ..schemas.user_role_schema import (
     UserRoleCreate,
     UserRoleUpdate, 
-    UserRoleRead,
-    UserRoleResponse
+    UserRoleRead
 )
 from ..utils.response import APIResponse
 from ..utils.validation import validate_user_role

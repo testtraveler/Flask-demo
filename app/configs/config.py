@@ -18,7 +18,10 @@ class Config:
     SQLALCHEMY_POOL_RECYCLE = 3600
     SQLALCHEMY_POOL_TIMEOUT = 30
     SQLALCHEMY_ENGINE_OPTIONS = {
-        'isolation_level': 'READ COMMITTED'
+        'isolation_level': 'READ COMMITTED',  # 事务隔离级别
+        'connect_args': {
+            'init_command': "SET time_zone='+00:00'",  # 强制 UTC
+        }
     }
     
     # 应用配置

@@ -1,9 +1,10 @@
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy import Integer, ForeignKey
+from sqlalchemy.sql import func
 from sqlalchemy.dialects.mysql import BIGINT, VARCHAR, TIMESTAMP, BINARY, ENUM
 from datetime import datetime
 from uuid_extensions import uuid7
-from ..utils import mysql_timestamp
+
 
 from . import Base
 
@@ -18,7 +19,7 @@ class Alert(Base):
     alert_type: Mapped[str] = mapped_column(ENUM('System', 'Service', 'Billing', 'Security'), nullable=False, comment='告警类型(System/Service/Billing/Security)')
     message: Mapped[str] = mapped_column(VARCHAR(512), nullable=False, comment='告警信息')
     severity: Mapped[str] = mapped_column(ENUM('Low', 'Medium', 'High', 'Critical'), default='Medium', comment='告警严重程度(Low/Medium/High/Critical)')
-    triggered_at: Mapped[datetime] = mapped_column(TIMESTAMP, server_default=mysql_timestamp(), nullable=False, comment='触发时间')
+    triggered_at: Mapped[datetime] = mapped_column(TIMESTAMP, server_default=func.current_timestamp(), nullable=False, comment='触发时间')
     resolved_at: Mapped[datetime] = mapped_column(TIMESTAMP, nullable=True, comment='解决时间')
 
     user = relationship('User', back_populates='alerts')

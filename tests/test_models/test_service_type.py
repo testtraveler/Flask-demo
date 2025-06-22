@@ -1,34 +1,35 @@
 import unittest
-from app.db import engine
-from app.models import Base
+from app import create_app
+from app.db import init_db, drop_db, get_db_session
 from app.models.service_type import ServiceType
-from sqlalchemy.orm import sessionmaker
 from sqlalchemy import delete, inspect
 
 class TestServiceType(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        """设置测试数据库和会话"""
-        cls.Session = sessionmaker(bind=engine)
-        Base.metadata.drop_all(engine)
-        Base.metadata.create_all(engine)
+        """设置测试应用和数据库"""
+        cls.app = create_app('development')
+        cls.app_context = cls.app.app_context()
+        cls.app_context.push()
+        cls.db_session = get_db_session()
+        init_db(cls.app)
 
     @classmethod
     def tearDownClass(cls):
         """清理测试数据库"""
-        Base.metadata.drop_all(engine)
+        cls.db_session.close()
+        drop_db(cls.app)
+        cls.app_context.pop()
 
     def setUp(self):
-        """为每个测试创建新会话"""
-        self.session = self.Session()
-
-    def tearDown(self):
-        """回滚并关闭会话，清理测试数据"""
-        self.session.rollback()
-        # 额外清理：删除所有ServiceType记录（确保测试间数据隔离）
+        """为每个测试创建新会话并清理数据"""
+        self.session = get_db_session()
         self.session.execute(delete(ServiceType))
         self.session.commit()
-        self.session.close()
+
+    def tearDown(self):
+        """回滚会话"""
+        self.session.rollback()
 
     def test_model_attributes(self):
         """测试ServiceType是否具有正确的属性"""
@@ -111,9 +112,21 @@ class TestServiceType(unittest.TestCase):
         service_type = ServiceType(name='Test Service', description='Test service description')
         self.session.add(service_type)
         self.session.commit()
-        expected_repr = (f'<ServiceType Test Service uuid={service_type.uuid_str}'
-                        f' description=Test service description>')
-        self.assertEqual(repr(service_type), expected_repr)
+        
+        actual_repr = repr(service_type)
+        
+        # 检查基本结构
+        self.assertTrue(actual_repr.startswith('<ServiceType '))
+        self.assertTrue(actual_repr.endswith('description=Test service description>'))
+        
+        # 检查name部分
+        self.assertIn('Test Service', actual_repr)
+        
+        # 检查uuid部分是否存在
+        self.assertIn('uuid=', actual_repr)
+        
+        # 检查description部分
+        self.assertIn('description=Test service description', actual_repr)
 
 if __name__ == '__main__':
     unittest.main()

@@ -1,15 +1,17 @@
+# tests/test_feedback.py
 import unittest
 from app.db import engine
 from app.models import Base
-from app.models.health_metric import HealthMetric
+from app.models.feedback import Feedback
+from app.models.service_order import ServiceOrder
+from app.models.companion import Companion
 from app.models.user import User
 from app.models.user_role import UserRole
-from app.models.device_registry import DeviceRegistry
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy import delete, inspect
 from datetime import datetime
 
-class TestHealthMetric(unittest.TestCase):
+class TestFeedback(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         """设置测试数据库和会话"""
@@ -29,26 +31,24 @@ class TestHealthMetric(unittest.TestCase):
     def tearDown(self):
         """回滚并关闭会话，清理测试数据"""
         self.session.rollback()
-        # 额外清理：删除所有HealthMetric记录（确保测试间数据隔离）
-        self.session.execute(delete(HealthMetric))
+        # 额外清理：删除所有Feedback记录（确保测试间数据隔离）
+        self.session.execute(delete(Feedback))
         self.session.commit()
         self.session.close()
 
     def test_model_attributes(self):
-        """测试HealthMetric是否具有正确的属性"""
-        self.assertTrue(hasattr(HealthMetric, 'id'))
-        self.assertTrue(hasattr(HealthMetric, 'uuid'))
-        self.assertTrue(hasattr(HealthMetric, 'user_id'))
-        self.assertTrue(hasattr(HealthMetric, 'device_id'))
-        self.assertTrue(hasattr(HealthMetric, 'heart_rate'))
-        self.assertTrue(hasattr(HealthMetric, 'systolic_pressure'))
-        self.assertTrue(hasattr(HealthMetric, 'diastolic_pressure'))
-        self.assertTrue(hasattr(HealthMetric, 'fall_detected'))
-        self.assertTrue(hasattr(HealthMetric, 'recorded_at'))
+        """测试Feedback是否具有正确的属性"""
+        self.assertTrue(hasattr(Feedback, 'id'))
+        self.assertTrue(hasattr(Feedback, 'uuid'))
+        self.assertTrue(hasattr(Feedback, 'order_id'))
+        self.assertTrue(hasattr(Feedback, 'companion_id'))
+        self.assertTrue(hasattr(Feedback, 'rating'))
+        self.assertTrue(hasattr(Feedback, 'comment'))
+        self.assertTrue(hasattr(Feedback, 'created_at'))
 
     def test_field_types_and_constraints(self):
         """测试字段类型和约束"""
-        columns = inspect(HealthMetric).columns
+        columns = inspect(Feedback).columns
         
         # 验证id字段
         self.assertEqual(columns.id.type.__class__.__name__, 'BIGINT')
@@ -60,36 +60,28 @@ class TestHealthMetric(unittest.TestCase):
         self.assertEqual(columns.uuid.type.length, 16)
         self.assertTrue(columns.uuid.unique)
         
-        # 验证user_id字段
-        self.assertEqual(columns.user_id.type.__class__.__name__, 'BIGINT')
-        self.assertFalse(columns.user_id.nullable)
+        # 验证order_id字段
+        self.assertEqual(columns.order_id.type.__class__.__name__, 'BIGINT')
+        self.assertFalse(columns.order_id.nullable)
         
-        # 验证device_id字段
-        self.assertEqual(columns.device_id.type.__class__.__name__, 'BIGINT')
-        self.assertFalse(columns.device_id.nullable)
+        # 验证companion_id字段
+        self.assertEqual(columns.companion_id.type.__class__.__name__, 'BIGINT')
+        self.assertFalse(columns.companion_id.nullable)
         
-        # 验证heart_rate字段
-        self.assertEqual(columns.heart_rate.type.__class__.__name__, 'SMALLINT')
-        self.assertFalse(columns.heart_rate.nullable)
+        # 验证rating字段
+        self.assertEqual(columns.rating.type.__class__.__name__, 'SMALLINT')
+        self.assertFalse(columns.rating.nullable)
         
-        # 验证systolic_pressure字段
-        self.assertEqual(columns.systolic_pressure.type.__class__.__name__, 'SMALLINT')
-        self.assertFalse(columns.systolic_pressure.nullable)
+        # 验证comment字段
+        self.assertEqual(columns.comment.type.__class__.__name__, 'TEXT')
+        self.assertFalse(columns.comment.nullable)
         
-        # 验证diastolic_pressure字段
-        self.assertEqual(columns.diastolic_pressure.type.__class__.__name__, 'SMALLINT')
-        self.assertFalse(columns.diastolic_pressure.nullable)
-        
-        # 验证fall_detected字段
-        self.assertEqual(columns.fall_detected.type.__class__.__name__, 'BOOLEAN')
-        self.assertFalse(columns.fall_detected.nullable)
-        
-        # 验证recorded_at字段
-        self.assertEqual(columns.recorded_at.type.__class__.__name__, 'TIMESTAMP')
-        self.assertFalse(columns.recorded_at.nullable)
+        # 验证created_at字段
+        self.assertEqual(columns.created_at.type.__class__.__name__, 'TIMESTAMP')
+        self.assertFalse(columns.created_at.nullable)
 
-    def test_create_health_metric(self):
-        """测试创建新的HealthMetric"""
+    def test_create_feedback(self):
+        """测试创建新的Feedback"""
         # 创建一个用户角色
         role = UserRole(role_name='customer')
         self.session.add(role)
@@ -105,99 +97,172 @@ class TestHealthMetric(unittest.TestCase):
         self.session.add(user)
         self.session.commit()
         
-        # 创建一个设备
-        device = DeviceRegistry(
-            user_id=user.id,
-            device_type='Test Device',
-            mac_address='00:11:22:33:44:55'
+        # 创建一个陪伴者
+        companion = Companion(
+            user_role_id=role.id,
+            phone_number='0987654321',
+            password_hash='test_hash',
+            full_name='Test Companion'
         )
-        self.session.add(device)
+        self.session.add(companion)
         self.session.commit()
         
-        # 创建一个健康监测记录
-        health_metric = HealthMetric(
-            user_id=user.id,
-            device_id=device.id,
-            heart_rate=70,
-            systolic_pressure=120,
-            diastolic_pressure=80,
-            fall_detected=False
+        # 创建一个服务订单
+        service_order = ServiceOrder(
+            customer_id=user.id,
+            companion_id=companion.id,
+            service_type_id=1,  # 假设存在一个服务类型ID为1
+            order_status_id=1,  # 假设存在一个订单状态ID为1
+            scheduled_time=datetime.utcnow(),
+            duration_minutes=60,
+            address='Test Address'
         )
-        self.session.add(health_metric)
+        self.session.add(service_order)
         self.session.commit()
         
-        retrieved = self.session.get(HealthMetric, health_metric.id)
-        self.assertEqual(retrieved.heart_rate, 70)
-        self.assertEqual(retrieved.systolic_pressure, 120)
-        self.assertEqual(retrieved.diastolic_pressure, 80)
-        self.assertFalse(retrieved.fall_detected)
+        # 创建一个反馈
+        feedback = Feedback(
+            order_id=service_order.id,
+            rating=5,
+            comment='Excellent service!'
+        )
+        self.session.add(feedback)
+        self.session.commit()
+        
+        retrieved = self.session.get(Feedback, feedback.id)
+        self.assertEqual(retrieved.rating, 5)
+        self.assertEqual(retrieved.comment, 'Excellent service!')
         self.assertIsNotNone(retrieved.uuid)  # 验证UUID自动生成
+
+    def test_unique_order_id_constraint(self):
+        """测试服务订单ID唯一性约束"""
+        # 创建一个用户角色
+        role = UserRole(role_name='customer')
+        self.session.add(role)
+        self.session.commit()
+        
+        # 创建一个用户
+        user = User(
+            user_role_id=role.id,
+            phone_number='1234567890',
+            password_hash='test_hash',
+            full_name='Test User'
+        )
+        self.session.add(user)
+        self.session.commit()
+        
+        # 创建一个陪伴者
+        companion = Companion(
+            user_role_id=role.id,
+            phone_number='0987654321',
+            password_hash='test_hash',
+            full_name='Test Companion'
+        )
+        self.session.add(companion)
+        self.session.commit()
+        
+        # 创建一个服务订单
+        service_order = ServiceOrder(
+            customer_id=user.id,
+            companion_id=companion.id,
+            service_type_id=1,  # 假设存在一个服务类型ID为1
+            order_status_id=1,  # 假设存在一个订单状态ID为1
+            scheduled_time=datetime.utcnow(),
+            duration_minutes=60,
+            address='Test Address'
+        )
+        self.session.add(service_order)
+        self.session.commit()
+        
+        # 创建第一个反馈
+        feedback1 = Feedback(
+            order_id=service_order.id,
+            rating=5,
+            comment='Excellent service!'
+        )
+        self.session.add(feedback1)
+        self.session.commit()
+        
+        # 创建第二个反馈，使用相同的order_id
+        feedback2 = Feedback(
+            order_id=service_order.id,
+            rating=4,
+            comment='Good service.'
+        )
+        self.session.add(feedback2)
+        with self.assertRaises(Exception):
+            self.session.commit()
+        self.session.rollback()
+
+    def test_rating_constraint(self):
+        """测试评分约束"""
+        # 创建一个用户角色
+        role = UserRole(role_name='customer')
+        self.session.add(role)
+        self.session.commit()
+        
+        # 创建一个用户
+        user = User(
+            user_role_id=role.id,
+            phone_number='1234567890',
+            password_hash='test_hash',
+            full_name='Test User'
+        )
+        self.session.add(user)
+        self.session.commit()
+        
+        # 创建一个陪伴者
+        companion = Companion(
+            user_role_id=role.id,
+            phone_number='0987654321',
+            password_hash='test_hash',
+            full_name='Test Companion'
+        )
+        self.session.add(companion)
+        self.session.commit()
+        
+        # 创建一个服务订单
+        service_order = ServiceOrder(
+            customer_id=user.id,
+            companion_id=companion.id,
+            service_type_id=1,  # 假设存在一个服务类型ID为1
+            order_status_id=1,  # 假设存在一个订单状态ID为1
+            scheduled_time=datetime.utcnow(),
+            duration_minutes=60,
+            address='Test Address'
+        )
+        self.session.add(service_order)
+        self.session.commit()
+        
+        # 测试有效评分
+        feedback = Feedback(
+            order_id=service_order.id,
+            rating=5,
+            comment='Excellent service!'
+        )
+        self.session.add(feedback)
+        self.session.commit()
+        
+        # 测试无效评分
+        with self.assertRaises(Exception):
+            feedback = Feedback(
+                order_id=service_order.id,
+                rating=6,  # 无效评分
+                comment='Excellent service!'
+            )
+            self.session.add(feedback)
+            self.session.commit()
+        self.session.rollback()
 
     def test_required_fields(self):
         """测试必填字段约束"""
         with self.assertRaises(Exception):
-            health_metric = HealthMetric(
-                user_id=None,
-                device_id=None,
-                heart_rate=None,
-                systolic_pressure=None,
-                diastolic_pressure=None,
-                fall_detected=None
+            feedback = Feedback(
+                order_id=None,
+                rating=None,
+                comment=None
             )
-            self.session.add(health_metric)
-            self.session.commit()
-        self.session.rollback()
-
-    def test_boundary_conditions(self):
-        """测试边界条件"""
-        # 创建一个用户角色
-        role = UserRole(role_name='customer')
-        self.session.add(role)
-        self.session.commit()
-        
-        # 创建一个用户
-        user = User(
-            user_role_id=role.id,
-            phone_number='1234567890',
-            password_hash='test_hash',
-            full_name='Test User'
-        )
-        self.session.add(user)
-        self.session.commit()
-        
-        # 创建一个设备
-        device = DeviceRegistry(
-            user_id=user.id,
-            device_type='Test Device',
-            mac_address='00:11:22:33:44:55'
-        )
-        self.session.add(device)
-        self.session.commit()
-        
-        # 测试心率的最大值
-        max_heart_rate = 200
-        health_metric = HealthMetric(
-            user_id=user.id,
-            device_id=device.id,
-            heart_rate=max_heart_rate,
-            systolic_pressure=120,
-            diastolic_pressure=80,
-            fall_detected=False
-        )
-        self.session.add(health_metric)
-        self.session.commit()
-        
-        # 测试超过心率的最大值
-        with self.assertRaises(Exception):
-            health_metric = HealthMetric(
-                user_id=user.id,
-                device_id=device.id,
-                heart_rate=max_heart_rate + 1,
-                systolic_pressure=120,
-                diastolic_pressure=80,
-                fall_detected=False
-            )
-            self.session.add(health_metric)
+            self.session.add(feedback)
             self.session.commit()
         self.session.rollback()
 
@@ -218,32 +283,42 @@ class TestHealthMetric(unittest.TestCase):
         self.session.add(user)
         self.session.commit()
         
-        # 创建一个设备
-        device = DeviceRegistry(
-            user_id=user.id,
-            device_type='Test Device',
-            mac_address='00:11:22:33:44:55'
+        # 创建一个陪伴者
+        companion = Companion(
+            user_role_id=role.id,
+            phone_number='0987654321',
+            password_hash='test_hash',
+            full_name='Test Companion'
         )
-        self.session.add(device)
+        self.session.add(companion)
         self.session.commit()
         
-        # 创建一个健康监测记录
-        health_metric = HealthMetric(
-            user_id=user.id,
-            device_id=device.id,
-            heart_rate=70,
-            systolic_pressure=120,
-            diastolic_pressure=80,
-            fall_detected=False
+        # 创建一个服务订单
+        service_order = ServiceOrder(
+            customer_id=user.id,
+            companion_id=companion.id,
+            service_type_id=1,  # 假设存在一个服务类型ID为1
+            order_status_id=1,  # 假设存在一个订单状态ID为1
+            scheduled_time=datetime.utcnow(),
+            duration_minutes=60,
+            address='Test Address'
         )
-        self.session.add(health_metric)
+        self.session.add(service_order)
         self.session.commit()
-        expected_repr = (f'<HealthMetric {health_metric.id} uuid={health_metric.uuid_str}'
-                        f' user_id={health_metric.user_id} device_id={health_metric.device_id}'
-                        f' systolic_pressure=120 diastolic_pressure=80'
-                        f' heart_rate=70 fall_detected=False'
-                        f' recorded_at={health_metric.recorded_at}>')
-        self.assertEqual(repr(health_metric), expected_repr)
+        
+        # 创建一个反馈
+        feedback = Feedback(
+            order_id=service_order.id,
+            rating=5,
+            comment='Excellent service!'
+        )
+        self.session.add(feedback)
+        self.session.commit()
+        expected_repr = (f'<Feedback {feedback.id} uuid={feedback.uuid_str} '
+                         f'order_id={feedback.order_id} companion_id={feedback.companion_id} '
+                         f'rating=5 comment=Excellent service! '
+                         f'created_at={feedback.created_at}>')
+        self.assertEqual(repr(feedback), expected_repr)
 
 if __name__ == '__main__':
     unittest.main()

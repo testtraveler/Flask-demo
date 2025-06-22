@@ -1,9 +1,10 @@
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy import Integer, TIMESTAMP, ForeignKey
 from sqlalchemy.dialects.mysql import BIGINT, BOOLEAN, BINARY, SMALLINT
+from sqlalchemy.sql import func
 from datetime import datetime, timezone
 from uuid_extensions import uuid7
-from ..utils import mysql_timestamp
+
 
 from . import Base
 
@@ -21,7 +22,7 @@ class HealthMetric(Base):
     diastolic_pressure: Mapped[int] = mapped_column(SMALLINT, comment='舒张压')
 
     fall_detected: Mapped[bool] = mapped_column(BOOLEAN, default=False, comment='是否发生跌倒')
-    recorded_at: Mapped[datetime] = mapped_column(TIMESTAMP, server_default=mysql_timestamp(), comment='记录时间')
+    recorded_at: Mapped[datetime] = mapped_column(TIMESTAMP, server_default=func.current_timestamp(), comment='记录时间')
 
     user = relationship('User', back_populates='health_metrics')
     device = relationship('DeviceRegistry', back_populates='health_metrics')

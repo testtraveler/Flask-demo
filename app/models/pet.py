@@ -12,12 +12,12 @@ class Pet(Base):
 
     id: Mapped[int] = mapped_column(BIGINT(unsigned=True), primary_key=True, autoincrement=True, comment='宠物ID')
     uuid: Mapped[bytes] = mapped_column(BINARY(16), unique=True, default=lambda: uuid7().bytes, comment='宠物UUID')
-    owner_id: Mapped[int] = mapped_column(BIGINT(unsigned=True), ForeignKey('users.id', ondelete='CASCADE'), unique=True, nullable=False, comment='宠物所有者ID(关联users.id)')
+    owner_id: Mapped[int] = mapped_column(BIGINT(unsigned=True), ForeignKey('users.id', ondelete='CASCADE'), nullable=False, comment='宠物所有者ID(关联users.id)')
     name: Mapped[str] = mapped_column(VARCHAR(50), nullable=False, comment='宠物名称')
     pet_type: Mapped[str] = mapped_column(VARCHAR(20), nullable=False, comment='宠物类型')
-    special_notes: Mapped[str] = mapped_column(TEXT, comment='特殊说明')
+    special_notes: Mapped[str] = mapped_column(TEXT, nullable=True, comment='特殊说明')
 
-    owner = relationship('User', back_populates='pets')
+    owners = relationship('User', back_populates='pets')
 
     def __init__(self, owner_id: int, name: str, pet_type: str, special_notes: str):
         self.owner_id = owner_id

@@ -1,9 +1,10 @@
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy import ForeignKey
-from sqlalchemy.dialects.mysql import BIGINT, DECIMAL, VARCHAR, TIMESTAMP, BINARY
+from sqlalchemy.dialects.mysql import BIGINT, DECIMAL, TIMESTAMP, BINARY
+from sqlalchemy.sql import func
 from datetime import datetime
 from uuid_extensions import uuid7
-from ..utils import mysql_timestamp
+
 
 from . import Base
 
@@ -18,7 +19,7 @@ class Location(Base):
     order_id: Mapped[int] = mapped_column(BIGINT(unsigned=True), ForeignKey('service_orders.id', ondelete='CASCADE'), unique=True, nullable=True, comment='服务订单ID(关联service_orders.id)')
     latitude: Mapped[float] = mapped_column(DECIMAL(9, 6), nullable=False, comment='纬度')
     longitude: Mapped[float] = mapped_column(DECIMAL(9, 6), nullable=False, comment='经度')
-    recorded_at: Mapped[datetime] = mapped_column(TIMESTAMP, server_default=mysql_timestamp(), comment='记录时间')
+    recorded_at: Mapped[datetime] = mapped_column(TIMESTAMP, server_default=func.current_timestamp(), comment='记录时间')
 
     user = relationship('User', back_populates='locations')
     service_order = relationship('ServiceOrder', back_populates='location')
