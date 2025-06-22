@@ -66,7 +66,11 @@ class ServiceOrderService:
                 成功时返回包含订单详情的响应元组，
                 订单不存在时返回None
         """
-        service_order = self.db.query(ServiceOrder).filter(ServiceOrder.uuid == service_order_uuid).first()
+        service_order_id = ServiceOrder.get_id_by_uuid(self.db, service_order_uuid)
+        if not service_order_id:
+            return APIResponse.not_found("未找到该订单, 请检查UUID是否正确")
+        
+        service_order = self.db.query(ServiceOrder).filter(ServiceOrder.id == service_order_id).first()
         if not service_order:
             return APIResponse.not_found("未找到该订单")
             
@@ -94,7 +98,12 @@ class ServiceOrderService:
                 APIResponse: 包含操作结果的JSON响应对象
                 int: HTTP状态码(200表示成功，400表示验证错误，404表示未找到，409表示冲突)
         """
-        service_order = self.db.query(ServiceOrder).filter(ServiceOrder.uuid == service_order_uuid).first()
+        service_order_id = ServiceOrder.get_id_by_uuid(self.db, service_order_uuid)
+        if not service_order_id:
+            return APIResponse.not_found("未找到该订单, 请检查UUID是否正确")
+        
+        service_order = self.db.query(ServiceOrder).filter(ServiceOrder.id == service_order_id).first()
+        
         if not service_order:
             return APIResponse.not_found("未找到该订单")
             
@@ -135,7 +144,11 @@ class ServiceOrderService:
         Warning:
             此操作不可逆，会永久删除订单数据
         """
-        service_order = self.db.query(ServiceOrder).filter(ServiceOrder.uuid == service_order_uuid).first()
+        service_order_id = ServiceOrder.get_id_by_uuid(self.db, service_order_uuid)
+        if not service_order_id:
+            return APIResponse.not_found("未找到该订单, 请检查UUID是否正确")
+        
+        service_order = self.db.query(ServiceOrder).filter(ServiceOrder.id == service_order_id).first()
         if not service_order:
             return APIResponse.not_found("未找到该订单")
             

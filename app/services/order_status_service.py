@@ -63,7 +63,11 @@ class OrderStatusService:
                 成功时返回包含订单状态详情的响应元组，
                 订单状态不存在时返回404状态码
         """
-        order_status = OrderStatus.get_by_uuid(self.db, status_uuid)
+        order_status_id = OrderStatus.get_id_by_uuid(self.db, status_uuid)
+        if not order_status_id:
+            return APIResponse.not_found("未找到该订单状态, 请检查UUID是否正确")
+        
+        order_status = self.db.query(OrderStatus).filter(OrderStatus.id == order_status_id).first()
         if not order_status:
             return APIResponse.not_found("未找到该订单状态")
             
@@ -91,7 +95,12 @@ class OrderStatusService:
                 APIResponse: 包含操作结果的JSON响应对象
                 int: HTTP状态码(200表示成功，400表示验证错误，404表示未找到，409表示冲突)
         """
-        order_status = OrderStatus.get_by_uuid(self.db, status_uuid)
+        order_status_id = OrderStatus.get_id_by_uuid(self.db, status_uuid)
+        if not order_status_id:
+            return APIResponse.not_found("未找到该订单状态, 请检查UUID是否正确")
+        
+        order_status = self.db.query(OrderStatus).filter(OrderStatus.id == order_status_id).first()
+        
         if not order_status:
             return APIResponse.not_found("未找到该订单状态")
             
@@ -131,7 +140,12 @@ class OrderStatusService:
         Warning:
             此操作不可逆，会永久删除订单状态数据
         """
-        order_status = OrderStatus.get_by_uuid(self.db, status_uuid)
+        order_status_id = OrderStatus.get_id_by_uuid(self.db, status_uuid)
+        if not order_status_id:
+            return APIResponse.not_found("未找到该订单状态, 请检查UUID是否正确")
+        
+        order_status = self.db.query(OrderStatus).filter(OrderStatus.id == order_status_id).first()
+        
         if not order_status:
             return APIResponse.not_found("未找到该订单状态")
             

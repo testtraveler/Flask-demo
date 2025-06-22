@@ -63,7 +63,11 @@ class PetService:
                 成功时返回包含宠物详情的响应元组，
                 宠物不存在时返回404状态码
         """
-        pet = Pet.get_by_uuid(self.db, pet_uuid)
+        pet_id = Pet.get_id_by_uuid(self.db, pet_uuid)
+        if not pet_id:
+            return APIResponse.not_found("未找到该宠物, 请检查UUID是否正确")
+        
+        pet = self.db.query(Pet).filter(Pet.id == pet_id).first()
         if not pet:
             return APIResponse.not_found("未找到该宠物")
             
@@ -91,7 +95,13 @@ class PetService:
                 APIResponse: 包含操作结果的JSON响应对象
                 int: HTTP状态码(200表示成功，404表示未找到)
         """
-        pet = Pet.get_by_uuid(self.db, pet_uuid)
+        pet_id = Pet.get_id_by_uuid(self.db, pet_uuid)
+        
+        
+        if not pet_id:
+            return APIResponse.not_found("未找到该宠物, 请检查UUID是否正确")
+        
+        pet = self.db.query(Pet).filter(Pet.id == pet_id).first()
         if not pet:
             return APIResponse.not_found("未找到该宠物")
             
@@ -126,7 +136,12 @@ class PetService:
         Warning:
             此操作不可逆，会永久删除宠物数据
         """
-        pet = Pet.get_by_uuid(self.db, pet_uuid)
+        pet_id = Pet.get_id_by_uuid(self.db, pet_uuid)
+        
+        if not pet_id:
+            return APIResponse.not_found("未找到该宠物, 请检查UUID是否正确")
+        
+        pet = self.db.query(Pet).filter(Pet.id == pet_id).first()
         if not pet:
             return APIResponse.not_found("未找到该宠物")
             

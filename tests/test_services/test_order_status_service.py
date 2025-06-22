@@ -89,7 +89,7 @@ class TestOrderStatusService(unittest.TestCase):
         
         self.assertEqual(status_code, 404)
         self.assertFalse(response['success'])
-        self.assertEqual(response['message'], "未找到该订单状态")
+        self.assertEqual(response['message'], "未找到该订单状态, 请检查UUID是否正确")
 
     def test_update_order_status_success(self):
         """测试成功更新订单状态"""

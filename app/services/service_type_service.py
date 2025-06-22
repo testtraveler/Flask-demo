@@ -71,7 +71,13 @@ class ServiceTypeService:
                 成功时返回包含服务类型详情的响应元组，
                 服务类型不存在时返回404状态码
         """
-        service_type = ServiceType.get_by_uuid(self.db, type_uuid)
+        service_type_id = ServiceType.get_id_by_uuid(self.db, type_uuid)
+        if not service_type_id:
+            return APIResponse.not_found("未找到该服务类型, 请检查UUID是否正确")
+        service_type = self.db.query(ServiceType).filter(
+            ServiceType.id == service_type_id
+        ).first()
+        
         if not service_type:
             return APIResponse.not_found("未找到该服务类型")
             
@@ -99,7 +105,15 @@ class ServiceTypeService:
                 APIResponse: 包含操作结果的JSON响应对象
                 int: HTTP状态码(200表示成功，400表示验证错误，404表示未找到，409表示冲突)
         """
-        service_type = ServiceType.get_by_uuid(self.db, type_uuid)
+        service_type_id = ServiceType.get_id_by_uuid(self.db, type_uuid)
+        if not service_type_id:
+            return APIResponse.not_found("未找到该服务类型, 请检查UUID是否正确")
+            
+        service_type = self.db.query(ServiceType).filter(
+            ServiceType.id == service_type_id
+        ).first()
+        
+        
         if not service_type:
             return APIResponse.not_found("未找到该服务类型")
             
@@ -139,7 +153,14 @@ class ServiceTypeService:
         Warning:
             此操作不可逆，会永久删除服务类型数据
         """
-        service_type = ServiceType.get_by_uuid(self.db, type_uuid)
+        service_type_id = ServiceType.get_id_by_uuid(self.db, type_uuid)
+        if not service_type_id:
+            return APIResponse.not_found("未找到该服务类型, 请检查UUID是否正确")
+            
+        service_type = self.db.query(ServiceType).filter(
+            ServiceType.id == service_type_id
+        ).first()
+        
         if not service_type:
             return APIResponse.not_found("未找到该服务类型")
             

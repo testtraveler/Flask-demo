@@ -21,7 +21,7 @@ from ..utils.validation import (
 class UserService:
     """提供用户相关操作的业务逻辑服务
     
-    该类封装了用户的创建、查询、更新和删除等操作，
+    该类封装了用户的创建、查询、更新和删除等操作, 
     通过数据库会话与持久层交互。
     """
     def __init__(self, db: Session):
@@ -41,7 +41,7 @@ class UserService:
         Returns:
             Tuple[APIResponse, int]: 包含JSON响应数据和HTTP状态码的元组
                 APIResponse: 包含操作结果的JSON响应对象
-                int: HTTP状态码(201表示成功，400表示验证错误，409表示冲突)
+                int: HTTP状态码(201表示成功, 400表示验证错误, 409表示冲突)
         """
         # 验证手机号格式
         if user_data.phone_number and not validate_phone_number(user_data.phone_number):
@@ -94,10 +94,13 @@ class UserService:
 
         Returns:
             Tuple[APIResponse, int]: 
-                成功时返回包含用户详情的响应元组，
+                成功时返回包含用户详情的响应元组, 
                 用户不存在时返回404状态码
         """
-        user = User.get_by_uuid(self.db, user_uuid)
+        user_id = User.get_id_by_uuid(self.db, user_uuid)
+        if not user_id:
+            return APIResponse.not_found("未找到该用户, 请检查UUID是否正确")
+        user = self.db.query(User).filter(User.id == user_id).first()
         if not user:
             return APIResponse.not_found("未找到该用户")
             
@@ -107,7 +110,7 @@ class UserService:
         """获取系统中所有用户列表
         
         Returns:
-            List[UserRead]: 包含所有用户信息的列表，
+            List[UserRead]: 包含所有用户信息的列表, 
                 每个元素都是UserRead模式的Pydantic模型实例
         """
         users = self.db.query(User).all()
@@ -123,9 +126,14 @@ class UserService:
         Returns:
             Tuple[APIResponse, int]: 包含JSON响应数据和HTTP状态码的元组
                 APIResponse: 包含操作结果的JSON响应对象
-                int: HTTP状态码(200表示成功，400表示验证错误，404表示未找到，409表示冲突)
+                int: HTTP状态码(200表示成功, 400表示验证错误, 404表示未找到, 409表示冲突)
         """
-        user = User.get_by_uuid(self.db, user_uuid)
+        user_id = User.get_id_by_uuid(self.db, user_uuid)
+        if not user_id:
+            return APIResponse.not_found("未找到该用户, 请检查UUID是否正确")
+            
+        user = self.db.query(User).filter(User.id == user_id).first()
+        
         if not user:
             return APIResponse.not_found("未找到该用户")
             
@@ -182,12 +190,16 @@ class UserService:
         Returns:
             Tuple[APIResponse, int]: 包含JSON响应数据和HTTP状态码的元组
                 APIResponse: 包含操作结果的JSON响应对象
-                int: HTTP状态码(200表示成功，404表示未找到)
+                int: HTTP状态码(200表示成功, 404表示未找到)
 
         Warning:
-            此操作不可逆，会永久删除用户数据
+            此操作不可逆, 会永久删除用户数据
         """
-        user = User.get_by_uuid(self.db, user_uuid)
+        user_id = User.get_id_by_uuid(self.db, user_uuid)
+        if not user_id:
+            return APIResponse.not_found("未找到该用户, 请检查UUID是否正确")
+        
+        user = self.db.query(User).filter(User.id == user_id).first()
         if not user:
             return APIResponse.not_found("未找到该用户")
             
@@ -206,9 +218,13 @@ class UserService:
         Returns:
             Tuple[APIResponse, int]: 包含JSON响应数据和HTTP状态码的元组
                 APIResponse: 包含操作结果的JSON响应对象
-                int: HTTP状态码(200表示成功，400表示验证错误，404表示未找到)
+                int: HTTP状态码(200表示成功, 400表示验证错误, 404表示未找到)
         """
-        user = User.get_by_uuid(self.db, user_uuid)
+        user_id = User.get_id_by_uuid(self.db, user_uuid)
+        if not user_id:
+            return APIResponse.not_found("未找到该用户, 请检查UUID是否正确")
+            
+        user = self.db.query(User).filter(User.id == user_id).first()
         if not user:
             return APIResponse.not_found("未找到该用户")
 

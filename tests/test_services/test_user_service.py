@@ -109,7 +109,7 @@ class TestUserService(unittest.TestCase):
         
         self.assertEqual(status_code, 404)
         self.assertFalse(response['success'])
-        self.assertEqual(response['message'], "未找到该用户")
+        self.assertEqual(response['message'], "未找到该用户, 请检查UUID是否正确")
 
     def test_update_user_success(self):
         """测试成功更新用户"""

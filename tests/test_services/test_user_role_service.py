@@ -94,7 +94,7 @@ class TestUserRoleService(unittest.TestCase):
         
         self.assertEqual(status_code, 404)
         self.assertFalse(response['success'])
-        self.assertEqual(response['message'], "未找到该角色")
+        self.assertEqual(response['message'], "未找到该角色, 请检查UUID是否正确")
 
     def test_update_role_success(self):
         """测试成功更新角色"""

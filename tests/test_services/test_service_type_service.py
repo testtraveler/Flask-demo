@@ -89,7 +89,7 @@ class TestServiceTypeService(unittest.TestCase):
         
         self.assertEqual(status_code, 404)
         self.assertFalse(response['success'])
-        self.assertEqual(response['message'], "未找到该服务类型")
+        self.assertEqual(response['message'], "未找到该服务类型, 请检查UUID是否正确")
 
     def test_update_service_type_success(self):
         """测试成功更新服务类型"""

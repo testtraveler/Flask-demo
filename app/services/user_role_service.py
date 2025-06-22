@@ -13,7 +13,7 @@ from ..utils.validation import validate_user_role
 class UserRoleService:
     """提供用户角色相关操作的业务逻辑服务
     
-    该类封装了用户角色的创建、查询、更新和删除等操作，
+    该类封装了用户角色的创建、查询、更新和删除等操作,
     通过数据库会话与持久层交互。
     """
     def __init__(self, db: Session):
@@ -33,7 +33,7 @@ class UserRoleService:
         Returns:
             Tuple[APIResponse, int]: 包含JSON响应数据和HTTP状态码的元组
                 APIResponse: 包含操作结果的JSON响应对象
-                int: HTTP状态码(200表示成功，400表示验证错误，409表示冲突)
+                int: HTTP状态码(200表示成功,400表示验证错误,409表示冲突)
 
         Raises:
             ValueError: 当角色名称验证失败时
@@ -70,15 +70,15 @@ class UserRoleService:
 
         Returns:
             Optional[Tuple[APIResponse, int]]: 
-                成功时返回包含角色详情的响应元组，
+                成功时返回包含角色详情的响应元组,
                 角色不存在时返回None
 
         Note:
-            当角色不存在时，返回的APIResponse会包含404状态码
+            当角色不存在时,返回的APIResponse会包含404状态码
         """
         role_id = UserRole.get_id_by_uuid(self.db, role_uuid)
         if not role_id:
-            return APIResponse.not_found("未找到该角色")
+            return APIResponse.not_found("未找到该角色, 请检查UUID是否正确")
             
         role = self.db.query(UserRole).filter(UserRole.id == role_id).first()
         return APIResponse.success(data=role.to_dict())
@@ -87,7 +87,7 @@ class UserRoleService:
         """获取系统中所有角色列表
         
         Returns:
-            List[UserRoleRead]: 包含所有角色信息的列表，
+            List[UserRoleRead]: 包含所有角色信息的列表,
                 每个元素都是UserRoleRead模式的Pydantic模型实例
         """
         roles = self.db.query(UserRole).all()
@@ -103,11 +103,11 @@ class UserRoleService:
         Returns:
             Tuple[APIResponse, int]: 包含JSON响应数据和HTTP状态码的元组
                 APIResponse: 包含操作结果的JSON响应对象
-                int: HTTP状态码(200表示成功，400表示验证错误，404表示未找到，409表示冲突)
+                int: HTTP状态码(200表示成功,400表示验证错误,404表示未找到,409表示冲突)
         """
         role_id = UserRole.get_id_by_uuid(self.db, role_uuid)
         if not role_id:
-            return APIResponse.not_found("未找到该角色")
+            return APIResponse.not_found("未找到该角色, 请检查UUID是否正确")
             
         role = self.db.query(UserRole).filter(UserRole.id == role_id).first()
         if not role:
@@ -144,14 +144,14 @@ class UserRoleService:
         Returns:
             Tuple[APIResponse, int]: 包含JSON响应数据和HTTP状态码的元组
                 APIResponse: 包含操作结果的JSON响应对象
-                int: HTTP状态码(200表示成功，404表示未找到)
+                int: HTTP状态码(200表示成功,404表示未找到)
 
         Warning:
-            此操作不可逆，会永久删除角色数据
+            此操作不可逆,会永久删除角色数据
         """
         role_id = UserRole.get_id_by_uuid(self.db, role_uuid)
         if not role_id:
-            return APIResponse.not_found("未找到该角色")
+            return APIResponse.not_found("未找到该角色, 请检查UUID是否正确")
             
         role = self.db.query(UserRole).filter(UserRole.id == role_id).first()
         if not role:

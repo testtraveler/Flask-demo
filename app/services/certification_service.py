@@ -69,7 +69,12 @@ class CertificationService:
                 成功时返回包含认证详情的响应元组，
                 认证不存在时返回404状态码
         """
-        certification = Certification.get_by_uuid(self.db, cert_uuid)
+        certification_id = Certification.get_id_by_uuid(self.db, cert_uuid)
+        if not certification_id:
+            return APIResponse.not_found("未找到该认证, 请检查UUID是否正确")
+        
+        certification = self.db.query(Certification).filter(Certification.id == certification_id).first()
+        
         if not certification:
             return APIResponse.not_found("未找到该认证")
             
@@ -97,7 +102,12 @@ class CertificationService:
                 APIResponse: 包含操作结果的JSON响应对象
                 int: HTTP状态码(200表示成功，400表示验证错误，404表示未找到)
         """
-        certification = Certification.get_by_uuid(self.db, cert_uuid)
+        certification_id = Certification.get_id_by_uuid(self.db, cert_uuid)
+        if not certification_id:
+            return APIResponse.not_found("未找到该认证, 请检查UUID是否正确")
+        
+        certification = self.db.query(Certification).filter(Certification.id == certification_id).first()
+        
         if not certification:
             return APIResponse.not_found("未找到该认证")
             
@@ -135,7 +145,12 @@ class CertificationService:
         Warning:
             此操作不可逆，会永久删除认证数据
         """
-        certification = Certification.get_by_uuid(self.db, cert_uuid)
+        certification_id = Certification.get_id_by_uuid(self.db, cert_uuid)
+        if not certification_id:
+            return APIResponse.not_found("未找到该认证, 请检查UUID是否正确")
+        
+        certification = self.db.query(Certification).filter(Certification.id == certification_id).first()
+        
         if not certification:
             return APIResponse.not_found("未找到该认证")
             
