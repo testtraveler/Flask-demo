@@ -12,6 +12,9 @@ class TestingConfig(Config):
     SQLALCHEMY_ECHO = False
     
     # 安全配置
+    JWT_SECRET_KEY = 'super-secret-test-key'
+    JWT_TOKEN_LOCATION = ['headers']
+    JWT_ACCESS_TOKEN_EXPIRES = False
     WTF_CSRF_ENABLED = False
     SECRET_KEY = 'testing-secret-key'
     

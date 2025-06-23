@@ -1,4 +1,5 @@
 from flask import Flask
+from flask_jwt_extended import JWTManager
 from app.configs import config_map
 from app.db import init_engine, register_commands
 import os
@@ -16,16 +17,19 @@ def create_app(config_name = None):
         config_name = os.getenv('FLASK_ENV', 'default')
     app.config.from_object(config_map[config_name])
     
-    # 3. 初始化日志系统
+    # 3. 初始化扩展
+    initialize_extensions(app)
+    
+    # 4. 初始化日志系统
     configure_logging(app)
     
-    # 4. 初始化数据库
+    # 5. 初始化数据库
     init_engine(app)
     
-    # 5. 注册数据库命令
+    # 6. 注册数据库命令
     register_commands(app)
     
-    # 6. 注册蓝图
+    # 7. 注册蓝图
     register_blueprints(app)
     
     return app
@@ -54,4 +58,11 @@ def configure_logging(app):
 
 def register_blueprints(app):
     """注册项目蓝图"""
-    pass
+    from app.routes import user_role_route
+    app.register_blueprint(user_role_route.bp)
+    
+def initialize_extensions(app):
+    """初始化所有扩展"""
+    
+    # 初始化JWT
+    jwt = JWTManager(app)
