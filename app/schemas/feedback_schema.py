@@ -2,6 +2,7 @@
 from datetime import datetime
 from pydantic import BaseModel, Field, ConfigDict, field_validator
 from typing import Optional
+from uuid import UUID
 from ..utils import validate_feedback_rating
 
 class FeedbackBase(BaseModel):
@@ -45,16 +46,13 @@ class FeedbackBase(BaseModel):
     )
     comment: str = Field(
         ...,
-        description="评论内容"
-    )
-    created_at: Optional[datetime] = Field(
-        None,
-        description="创建时间(自动生成)",
-        exclude=True
+        description="评论内容",
+        examples=["服务非常好"]
     )
 
     @field_validator('rating')
     def validate_rating(cls, v):
+        """验证评分是否有效"""
         if not validate_feedback_rating(v):
             raise ValueError("评分必须在1-5之间")
         return v
@@ -65,16 +63,16 @@ class FeedbackBase(BaseModel):
             "example": {
                 "id": 1,
                 "uuid": "123e4567-e89b-12d3-a456-426614174000",
-                "order_id": 1,
+                "user_id": 1,
                 "companion_id": 1,
+                "order_id": 1,
                 "rating": 5,
-                "comment": "服务非常好",
-                "created_at": "2023-01-01T00:00:00"
+                "comment": "服务非常好"
             }
         }
     )
 
-class FeedbackCreate(BaseModel):
+class FeedbackCreateRequest(BaseModel):
     """创建反馈请求模式"""
     user_id: int = Field(
         ...,
@@ -109,50 +107,24 @@ class FeedbackCreate(BaseModel):
 
     @field_validator('rating')
     def validate_rating(cls, v):
-        if not validate_feedback_rating(v):
-            raise ValueError("评分必须在1-5之间")
-        return v
+        """验证评分"""
+        return FeedbackBase.validate_rating(v)
 
     model_config = ConfigDict(
         from_attributes=True,
         json_schema_extra={
             "example": {
-                "order_id": 1,
+                "user_id": 1,
                 "companion_id": 1,
+                "order_id": 1,
                 "rating": 5,
                 "comment": "服务非常好"
             }
         }
     )
 
-class FeedbackRead(FeedbackBase):
-    """读取反馈响应模式"""
-    id: int = Field(..., description="反馈ID", examples=[1])
-    uuid: bytes | str = Field(..., description="反馈UUID", examples=["123e4567-e89b-12d3-a456-426614174000"])
 
-    @field_validator('uuid', mode='before')
-    def convert_uuid_to_bytes(cls, v):
-        """确保UUID最终存储为bytes类型"""
-        from uuid import UUID
-        if isinstance(v, str):
-            return UUID(v).bytes
-        return v
-
-    model_config = ConfigDict(
-        json_schema_extra={
-            "example": {
-                "id": 1,
-                "uuid": "123e4567-e89b-12d3-a456-426614174000",
-                "order_id": 1,
-                "companion_id": 1,
-                "rating": 5,
-                "comment": "服务非常好",
-                "created_at": "2023-01-01T00:00:00"
-            }
-        }
-    )
-
-class FeedbackUpdate(BaseModel):
+class FeedbackUpdateRequest(BaseModel):
     """更新反馈请求模式"""
     rating: Optional[int] = Field(
         None,
@@ -169,8 +141,9 @@ class FeedbackUpdate(BaseModel):
 
     @field_validator('rating')
     def validate_rating(cls, v):
-        if v is not None and not validate_feedback_rating(v):
-            raise ValueError("评分必须在1-5之间")
+        """验证评分"""
+        if v is not None:
+            return FeedbackBase.validate_rating(v)
         return v
 
     model_config = ConfigDict(
@@ -183,71 +156,37 @@ class FeedbackUpdate(BaseModel):
         }
     )
 
-class FeedbackDelete(BaseModel):
-    """删除反馈请求模式"""
-    feedback_id: int = Field(
-        ...,
-        gt=0,
-        description="要删除的反馈ID",
-        examples=[1]
-    )
+class FeedbackResponse(FeedbackBase):
+    """反馈响应模式"""
+    id: int = Field(..., description="反馈ID", examples=[1])
+    uuid: bytes | str = Field(..., description="反馈UUID", examples=["123e4567-e89b-12d3-a456-426614174000"])
+    
+    @field_validator('uuid', mode='before')
+    def convert_uuid_to_str(cls, v):
+        """确保UUID最终为字符串类型"""
+        if isinstance(v, bytes):
+            return str(UUID(bytes=v))
+        return v
     
     model_config = ConfigDict(
         from_attributes=True,
         json_schema_extra={
             "example": {
-                "feedback_id": 1
+                "id": 1,
+                "uuid": "123e4567-e89b-12d3-a456-426614174000",
+                "user_id": 1,
+                "companion_id": 1,
+                "order_id": 1,
+                "rating": 5,
+                "comment": "服务非常好"
             }
         }
     )
 
-class FeedbackResponse(BaseModel):
-    """反馈操作响应模式"""
-    success: bool = Field(
-        ...,
-        description="操作是否成功"
-    )
-    message: str = Field(
-        ...,
-        description="操作结果消息",
-        examples=["操作成功"]
-    )
-    data: Optional[dict] = Field(
-        None,
-        description="返回的数据"
-    )
-    uuid: Optional[str] = Field(
-        None,
-        description="反馈UUID字符串",
-        examples=["123e4567-e89b-12d3-a456-426614174000"]
-    )
-    timestamp: datetime = Field(
-        default_factory=datetime.now,
-        description="响应时间戳"
-    )
-    
-    model_config = ConfigDict(
-        from_attributes=True,
-        json_schema_extra={
-            "example": {
-                "success": True,
-                "message": "反馈更新成功",
-                "data": {
-                    "id": 1,
-                    "order_id": 1,
-                    "rating": 4
-                },
-                "uuid": "123e4567-e89b-12d3-a456-426614174000",
-                "timestamp": "2023-01-01T00:00:00"
-            }
-        }
-    )
 
 __all__ = [
     "FeedbackBase",
-    "FeedbackCreate",
-    "FeedbackRead",
-    "FeedbackUpdate",
-    "FeedbackDelete",
-    "FeedbackResponse"
+    "FeedbackCreateRequest",
+    "FeedbackUpdateRequest",
+    "FeedbackResponse",
 ]

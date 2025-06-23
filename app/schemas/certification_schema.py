@@ -1,7 +1,8 @@
 """使用 Pydantic V2 定义证书模式"""
 from datetime import datetime
 from pydantic import BaseModel, Field, ConfigDict, field_validator
-from typing import Optional, Union
+from typing import Optional
+from uuid import UUID
 
 class CertificationBase(BaseModel):
     """证书基础模式"""
@@ -21,7 +22,7 @@ class CertificationBase(BaseModel):
         ...,
         min_length=2,
         max_length=100,
-        description="证书名称",
+        description="证书名称(唯一)",
         examples=["高级护理认证"]
     )
     description: Optional[str] = Field(
@@ -29,6 +30,10 @@ class CertificationBase(BaseModel):
         max_length=255,
         description="证书描述",
         examples=["具备高级护理技能的认证"]
+    )
+    created_at: datetime = Field(
+        default_factory=datetime.now,
+        description="创建时间"
     )
 
     model_config = ConfigDict(
@@ -38,18 +43,19 @@ class CertificationBase(BaseModel):
                 "id": 1,
                 "uuid": "123e4567-e89b-12d3-a456-426614174000",
                 "name": "高级护理认证",
-                "description": "具备高级护理技能的认证"
+                "description": "具备高级护理技能的认证",
+                "created_at": "2023-01-01T00:00:00"
             }
         }
     )
 
-class CertificationCreate(BaseModel):
+class CertificationCreateRequest(BaseModel):
     """创建证书请求模式"""
     name: str = Field(
         ...,
         min_length=2,
         max_length=100,
-        description="证书名称",
+        description="证书名称(唯一)",
         examples=["高级护理认证"]
     )
     description: Optional[str] = Field(
@@ -57,6 +63,10 @@ class CertificationCreate(BaseModel):
         max_length=255,
         description="证书描述",
         examples=["具备高级护理技能的认证"]
+    )
+    created_at: Optional[datetime] = Field(
+        None,
+        description="创建时间(可选，默认为当前时间)"
     )
 
     model_config = ConfigDict(
@@ -69,31 +79,7 @@ class CertificationCreate(BaseModel):
         }
     )
 
-class CertificationRead(CertificationBase):
-    """读取证书响应模式"""
-    id: int = Field(..., description="证书ID", examples=[1])
-    uuid: bytes | str = Field(..., description="证书UUID字符串", examples=["123e4567-e89b-12d3-a456-426614174000"])
-
-    @field_validator('uuid', mode='before')
-    def convert_uuid_to_bytes(cls, v):
-        """确保UUID最终存储为bytes类型"""
-        from uuid import UUID
-        if isinstance(v, str):
-            return UUID(v).bytes
-        return v
-
-    model_config = ConfigDict(
-        json_schema_extra={
-            "example": {
-                "id": 1,
-                "uuid": "123e4567-e89b-12d3-a456-426614174000",
-                "name": "高级护理认证",
-                "description": "具备高级护理技能的认证"
-            }
-        }
-    )
-
-class CertificationUpdate(BaseModel):
+class CertificationUpdateRequest(BaseModel):
     """更新证书请求模式"""
     name: Optional[str] = Field(
         None,
@@ -113,76 +99,42 @@ class CertificationUpdate(BaseModel):
         from_attributes=True,
         json_schema_extra={
             "example": {
+                "uuid": "123e4567-e89b-12d3-a456-426614174000",
                 "name": "高级护理认证",
                 "description": "具备高级护理技能的认证"
             }
         }
     )
 
-class CertificationDelete(BaseModel):
-    """删除证书请求模式"""
-    certification_id: int = Field(
-        ...,
-        gt=0,
-        description="要删除的证书ID",
-        examples=[1]
-    )
+class CertificationResponse(CertificationBase):
+    """证书响应模式"""
+    id: int = Field(..., description="证书ID", examples=[1])
+    uuid: bytes | str = Field(..., description="证书UUID", examples=["123e4567-e89b-12d3-a456-426614174000"])
+
+    @field_validator('uuid', mode='before')
+    def convert_uuid_to_str(cls, v):
+        """确保UUID最终为字符串类型"""
+        if isinstance(v, bytes):
+            return str(UUID(bytes=v))
+        return v
     
     model_config = ConfigDict(
         from_attributes=True,
         json_schema_extra={
             "example": {
-                "certification_id": 1
+                "id": 1,
+                "uuid": "123e4567-e89b-12d3-a456-426614174000",
+                "name": "高级护理认证",
+                "description": "具备高级护理技能的认证",
+                "created_at": "2023-01-01T00:00:00"
             }
         }
     )
 
-class CertificationResponse(BaseModel):
-    """证书操作响应模式"""
-    success: bool = Field(
-        ...,
-        description="操作是否成功"
-    )
-    message: str = Field(
-        ...,
-        description="操作结果消息",
-        examples=["操作成功"]
-    )
-    data: Optional[dict] = Field(
-        None,
-        description="返回的数据"
-    )
-    uuid: Optional[str] = Field(
-        None,
-        description="证书UUID字符串",
-        examples=["123e4567-e89b-12d3-a456-426614174000"]
-    )
-    timestamp: datetime = Field(
-        default_factory=datetime.now,
-        description="响应时间戳"
-    )
-    
-    model_config = ConfigDict(
-        from_attributes=True,
-        json_schema_extra={
-            "example": {
-                "success": True,
-                "message": "证书创建成功",
-                "data": {
-                    "id": 1,
-                    "name": "高级护理认证"
-                },
-                "uuid": "123e4567-e89b-12d3-a456-426614174000",
-                "timestamp": "2023-01-01T00:00:00"
-            }
-        }
-    )
 
 __all__ = [
     "CertificationBase",
-    "CertificationCreate",
-    "CertificationRead",
-    "CertificationUpdate",
-    "CertificationDelete",
-    "CertificationResponse"
+    "CertificationCreateRequest",
+    "CertificationUpdateRequest",
+    "CertificationResponse",
 ]

@@ -2,6 +2,7 @@
 from datetime import datetime
 from pydantic import BaseModel, Field, ConfigDict, field_validator
 from typing import Optional, Literal
+from uuid import UUID
 from ..utils import validate_proficiency_level
 
 class CompanionSkillBase(BaseModel):
@@ -30,8 +31,10 @@ class CompanionSkillBase(BaseModel):
         examples=["Skilled"]
     )
 
+
     @field_validator('proficiency_level')
     def validate_level(cls, v):
+        """验证熟练度等级是否有效"""
         if not validate_proficiency_level(v):
             raise ValueError('无效的熟练度等级')
         return v
@@ -40,15 +43,16 @@ class CompanionSkillBase(BaseModel):
         from_attributes=True,
         json_schema_extra={
             "example": {
+                "id": 1,
                 "uuid": "123e4567-e89b-12d3-a456-426614174000",
                 "companion_id": 1,
                 "service_type_id": 1,
-                "proficiency_level": "Skilled"
+                "proficiency_level": "Skilled",
             }
         }
     )
 
-class CompanionSkillCreate(BaseModel):
+class CompanionSkillCreateRequest(BaseModel):
     """创建陪伴者技能请求模式"""
     companion_id: int = Field(
         ...,
@@ -70,9 +74,8 @@ class CompanionSkillCreate(BaseModel):
 
     @field_validator('proficiency_level')
     def validate_level(cls, v):
-        if not validate_proficiency_level(v):
-            raise ValueError('无效的熟练度等级')
-        return v
+        """验证熟练度等级"""
+        return CompanionSkillBase.validate_level(v)
 
     model_config = ConfigDict(
         from_attributes=True,
@@ -80,35 +83,12 @@ class CompanionSkillCreate(BaseModel):
             "example": {
                 "companion_id": 1,
                 "service_type_id": 1,
-                "proficiency_level": "Skilled"
+                "proficiency_level": "Skilled",
             }
         }
     )
 
-class CompanionSkillRead(CompanionSkillBase):
-    """读取陪伴者技能响应模式"""
-    uuid: bytes | str = Field(..., description="技能UUID", examples=["123e4567-e89b-12d3-a456-426614174000"])
-
-    @field_validator('uuid', mode='before')
-    def convert_uuid_to_bytes(cls, v):
-        """确保UUID最终存储为bytes类型"""
-        from uuid import UUID
-        if isinstance(v, str):
-            return UUID(v).bytes
-        return v
-
-    model_config = ConfigDict(
-        json_schema_extra={
-            "example": {
-                "uuid": "123e4567-e89b-12d3-a456-426614174000",
-                "companion_id": 1,
-                "service_type_id": 1,
-                "proficiency_level": "Skilled"
-            }
-        }
-    )
-
-class CompanionSkillUpdate(BaseModel):
+class CompanionSkillUpdateRequest(BaseModel):
     """更新陪伴者技能请求模式"""
     proficiency_level: Optional[Literal['Inexperienced', 'Competent', 'Skilled', 'Advanced', 'Expert']] = Field(
         None,
@@ -118,91 +98,48 @@ class CompanionSkillUpdate(BaseModel):
 
     @field_validator('proficiency_level')
     def validate_level(cls, v):
-        if v is not None and not validate_proficiency_level(v):
-            raise ValueError('无效的熟练度等级')
+        """验证熟练度等级"""
+        if v is not None:
+            return CompanionSkillBase.validate_level(v)
         return v
 
     model_config = ConfigDict(
         from_attributes=True,
         json_schema_extra={
             "example": {
-                "proficiency_level": "Advanced"
+                "uuid": "123e4567-e89b-12d3-a456-426614174000",
+                "proficiency_level": "Advanced",
             }
         }
     )
 
-class CompanionSkillDelete(BaseModel):
-    """删除陪伴者技能请求模式"""
-    companion_id: int = Field(
-        ...,
-        gt=0,
-        description="陪伴者ID",
-        examples=[1]
-    )
-    service_type_id: int = Field(
-        ...,
-        gt=0,
-        description="服务类型ID",
-        examples=[1]
-    )
+class CompanionSkillResponse(CompanionSkillBase):
+    """陪伴者技能响应模式"""
+    uuid: bytes | str = Field(..., description="技能UUID", examples=["123e4567-e89b-12d3-a456-426614174000"])
 
-    model_config = ConfigDict(
-        from_attributes=True,
-        json_schema_extra={
-            "example": {
-                "companion_id": 1,
-                "service_type_id": 1
-            }
-        }
-    )
-
-class CompanionSkillResponse(BaseModel):
-    """陪伴者技能操作响应模式"""
-    success: bool = Field(
-        ...,
-        description="操作是否成功"
-    )
-    message: str = Field(
-        ...,
-        description="操作结果消息",
-        examples=["操作成功"]
-    )
-    data: Optional[dict] = Field(
-        None,
-        description="返回的数据"
-    )
-    uuid: Optional[str] = Field(
-        None,
-        description="技能UUID字符串",
-        examples=["123e4567-e89b-12d3-a456-426614174000"]
-    )
-    timestamp: datetime = Field(
-        default_factory=datetime.now,
-        description="响应时间戳"
-    )
+    @field_validator('uuid', mode='before')
+    def convert_uuid_to_str(cls, v):
+        """确保UUID最终为字符串类型"""
+        if isinstance(v, bytes):
+            return str(UUID(bytes=v))
+        return v
     
     model_config = ConfigDict(
         from_attributes=True,
         json_schema_extra={
             "example": {
-                "success": True,
-                "message": "技能更新成功",
-                "data": {
-                    "companion_id": 1,
-                    "service_type_id": 1,
-                    "proficiency_level": "Advanced"
-                },
+                "id": 1,
                 "uuid": "123e4567-e89b-12d3-a456-426614174000",
-                "timestamp": "2023-01-01T00:00:00"
+                "companion_id": 1,
+                "service_type_id": 1,
+                "proficiency_level": "Skilled",
             }
         }
     )
 
 __all__ = [
     'CompanionSkillBase',
-    'CompanionSkillCreate',
-    'CompanionSkillRead',
-    'CompanionSkillUpdate',
-    'CompanionSkillDelete',
-    'CompanionSkillResponse'
+    'CompanionSkillCreateRequest',
+    'CompanionSkillUpdateRequest',
+    'CompanionSkillResponse',
 ]

@@ -2,11 +2,11 @@
 from decimal import Decimal
 from typing import Optional, List, Tuple
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import SQLAlchemyError
 from ..models.companion import Companion
 from ..schemas.companion_schema import (
-    CompanionCreate,
-    CompanionUpdate, 
-    CompanionRead,
+    CompanionCreateRequest,
+    CompanionUpdateRequest, 
     CompanionResponse
 )
 from ..utils.response import APIResponse
@@ -25,122 +25,130 @@ class CompanionService:
         """
         self.db = db
 
-    def create_companion(self, companion_data: CompanionCreate) -> Tuple[APIResponse, int]:
+    def create_companion(self, companion_data: CompanionCreateRequest) -> Tuple[APIResponse, int]:
         """创建新陪伴者
         
         Args:
-            companion_data (CompanionCreate): 包含陪伴者信息的创建数据传输对象
+            companion_data (CompanionCreateRequest): 包含陪伴者信息的创建数据传输对象
 
         Returns:
             Tuple[APIResponse, int]: 包含JSON响应数据和HTTP状态码的元组
                 APIResponse: 包含操作结果的JSON响应对象
                 int: HTTP状态码
+
+        Raises:
+            ValueError: 当必要字段验证失败时
+            SQLAlchemyError: 当数据库操作失败时
         """
-        # 基本验证
-        if not companion_data.user_id:
-            return APIResponse.validation_error("用户ID不能为空")
-        if not companion_data.certification_id:
-            return APIResponse.validation_error("认证ID不能为空")
-
-        # 检查是否已存在
-        existing = self.db.query(Companion).filter(
-            Companion.id == companion_data.user_id
-        ).first()
-        if existing:
-            return APIResponse.conflict("该用户已是陪伴者")
-
-        # 创建新陪伴者
-        companion = Companion(
-            user_id=companion_data.user_id,
-            certification_id=companion_data.certification_id
-        )
-        
         try:
+            # 检查是否已存在
+            existing = self.db.query(Companion).filter(
+                Companion.id == companion_data.user_id
+            ).first()
+            if existing:
+                return APIResponse.conflict("该用户已是陪伴者")
+
+            # 创建新陪伴者
+            companion = Companion(
+                user_id=companion_data.user_id,
+                certification_id=companion_data.certification_id
+            )
+            
             self.db.add(companion)
             self.db.commit()
             self.db.refresh(companion)
-        except Exception as e:
+            
+            return APIResponse.created(
+                data=CompanionResponse.model_validate(companion).model_dump(),
+                message="陪伴者创建成功"
+            )
+        except SQLAlchemyError as e:
             self.db.rollback()
-            return APIResponse.server_error("创建陪伴者时发生错误")
-        
-        return APIResponse.created(
-            data=companion.to_dict(),
-            message="陪伴者创建成功"
-        )
+            return APIResponse.server_error(message=f'数据库创建陪伴者操作失败: {str(e)}')
 
-    def get_companion_by_uuid(self, companion_uuid: str) -> Tuple[APIResponse, int]:
+    def get_companion_by_uuid(self, companion_uuid: str) -> Optional[Tuple[APIResponse, int]]:
         """根据陪伴者UUID查询陪伴者详情
         
         Args:
             companion_uuid (str): 陪伴者的唯一标识符
 
         Returns:
-            Tuple[APIResponse, int]: 
-                成功时返回包含陪伴者详情的响应元组，
-                陪伴者不存在时返回404状态码
+            Optional[Tuple[APIResponse, int]]: 
+                成功时返回包含陪伴者详情的响应元组,
+                陪伴者不存在时返回None
+
+        Note:
+            当陪伴者不存在时,返回的APIResponse会包含404状态码
         """
-        id = Companion.get_id_by_uuid(self.db, companion_uuid)
-        if not id:
-            return APIResponse.not_found("未找到该陪伴者")
-        
-        companion = self.db.query(Companion).filter(
-            Companion.id == id
-        ).first()
-        if not companion:
-            return APIResponse.not_found("未找到该陪伴者")
-        
-        return APIResponse.success(
-            data=companion.to_dict(),
-            message="查询成功"
-        )
-        
-    def get_all_companions(self) -> List[CompanionRead]:
+        try:
+            companion_id = Companion.get_id_by_uuid(self.db, companion_uuid)
+            if not companion_id:
+                return APIResponse.not_found("未找到该陪伴者, 请检查UUID是否正确")
+            
+            companion = self.db.query(Companion).filter(
+                Companion.id == companion_id
+            ).first()
+            
+            if not companion:
+                return APIResponse.not_found("未找到该陪伴者")
+                
+            return APIResponse.success(
+                data=CompanionResponse.model_validate(companion).model_dump()
+            )
+        except SQLAlchemyError as e:
+            return APIResponse.server_error(message=f'数据库通过uuid获取陪伴者操作失败: {str(e)}')
+
+    def get_all_companions(self) -> List[Tuple[APIResponse, int]]:
         """获取系统中所有陪伴者列表
         
         Returns:
-            List[CompanionRead]: 包含所有陪伴者信息的列表，
-                每个元素都是CompanionRead模式的Pydantic模型实例
+            List[Tuple[APIResponse, int]]: 包含所有陪伴者信息的列表,
+                每个元素都是APIResponse模式的Pydantic模型实例
         """
-        companions = self.db.query(Companion).all()
-        return [CompanionRead.model_validate(comp) for comp in companions]
+        try:
+            companions = self.db.query(Companion).all()
+            return [APIResponse.success(data=CompanionResponse.model_validate(comp).model_dump()) 
+                   for comp in companions]
+        except SQLAlchemyError as e:
+            return APIResponse.server_error(message=f'数据库获取所有陪伴者操作失败: {str(e)}')
 
-    def update_companion(self, companion_uuid: str, companion_data: CompanionUpdate) -> Tuple[APIResponse, int]:
+    def update_companion(self, companion_uuid: str, companion_data: CompanionUpdateRequest) -> Tuple[APIResponse, int]:
         """更新指定陪伴者的信息
         
         Args:
             companion_uuid (str): 陪伴者的唯一标识符
-            companion_data (CompanionUpdate): 包含更新数据的传输对象
+            companion_data (CompanionUpdateRequest): 包含更新数据的传输对象
 
         Returns:
             Tuple[APIResponse, int]: 包含JSON响应数据和HTTP状态码的元组
                 APIResponse: 包含操作结果的JSON响应对象
                 int: HTTP状态码
         """
-        id = Companion.get_id_by_uuid(self.db, companion_uuid)
-        if not id:
-            return APIResponse.not_found("未找到该陪伴者")
-        
-        companion = self.db.query(Companion).filter(
-            Companion.id == id
-        ).first()
-        
-        if not companion:
-            return APIResponse.not_found("未找到该陪伴者")
-            
-        if companion_data.certification_id is not None:
-            companion.certification_id = companion_data.certification_id
-            
         try:
+            companion_id = Companion.get_id_by_uuid(self.db, companion_uuid)
+            if not companion_id:
+                return APIResponse.not_found("未找到该陪伴者, 请检查UUID是否正确")
+            
+            companion = self.db.query(Companion).filter(
+                Companion.id == companion_id
+            ).first()
+            
+            if not companion:
+                return APIResponse.not_found("未找到该陪伴者")
+                
+            if companion_data.certification_id is not None:
+                companion.certification_id = companion_data.certification_id
+                
             self.db.commit()
             self.db.refresh(companion)
-        except Exception as e:
+            
+            return APIResponse.success(
+                data=CompanionResponse.model_validate(companion).model_dump(),
+                message="陪伴者更新成功"
+            )
+        except SQLAlchemyError as e:
             self.db.rollback()
-            return APIResponse.server_error("更新陪伴者时发生错误")
-        
-        return APIResponse.success(
-            data=companion.to_dict(),
-            message="陪伴者更新成功"
-        )
+            return APIResponse.server_error(message=f'数据库更新陪伴者操作失败: {str(e)}')
 
     def delete_companion(self, companion_uuid: str) -> Tuple[APIResponse, int]:
         """从系统中永久删除指定陪伴者
@@ -154,23 +162,27 @@ class CompanionService:
                 int: HTTP状态码
 
         Warning:
-            此操作不可逆，会永久删除陪伴者数据
+            此操作不可逆,会永久删除陪伴者数据
         """
-        id = Companion.get_id_by_uuid(self.db, companion_uuid)
-        if not id:
-            return APIResponse.not_found("未找到该陪伴者")
-        
-        companion = self.db.query(Companion).filter(
-            Companion.id == id
-        ).first()
-        
-        if not companion:
-            return APIResponse.not_found("未找到该陪伴者")
+        try:
+            companion_id = Companion.get_id_by_uuid(self.db, companion_uuid)
+            if not companion_id:
+                return APIResponse.not_found("未找到该陪伴者, 请检查UUID是否正确")
             
-        self.db.delete(companion)
-        self.db.commit()
-        
-        return APIResponse.success(message="陪伴者删除成功")
+            companion = self.db.query(Companion).filter(
+                Companion.id == companion_id
+            ).first()
+            
+            if not companion:
+                return APIResponse.not_found("未找到该陪伴者")
+                
+            self.db.delete(companion)
+            self.db.commit()
+            
+            return APIResponse.success(message="陪伴者删除成功")
+        except SQLAlchemyError as e:
+            self.db.rollback()
+            return APIResponse.server_error(message=f'数据库删除陪伴者操作失败: {str(e)}')
 
     def update_companion_stats(self, companion_uuid: str, rating: Optional[float] = None) -> Tuple[APIResponse, int]:
         """更新陪伴者统计数据(服务次数和平均评分)
@@ -181,33 +193,39 @@ class CompanionService:
 
         Returns:
             Tuple[APIResponse, int]: 包含JSON响应数据和HTTP状态码的元组
+                APIResponse: 包含操作结果的JSON响应对象
+                int: HTTP状态码
+
+        Raises:
+            SQLAlchemyError: 当数据库操作失败时
         """
-        id = Companion.get_id_by_uuid(self.db, companion_uuid)
-        if not id:
-            return APIResponse.not_found("未找到该陪伴者")
-        
-        companion = self.db.query(Companion).filter(
-            Companion.id == id
-        ).first()
-        
-        if not companion:
-            return APIResponse.not_found("未找到该陪伴者")
-
-        # 更新服务次数
-        companion.service_count += 1
-
-        # 更新平均评分
-        if rating is not None:
-            total_rating = companion.avg_rating * (companion.service_count - 1)
-            companion.avg_rating = (total_rating + Decimal(str(rating))) / companion.service_count
-            
         try:
+            companion_id = Companion.get_id_by_uuid(self.db, companion_uuid)
+            if not companion_id:
+                return APIResponse.not_found("未找到该陪伴者, 请检查UUID是否正确")
+            
+            companion = self.db.query(Companion).filter(
+                Companion.id == companion_id
+            ).first()
+            
+            if not companion:
+                return APIResponse.not_found("未找到该陪伴者")
+
+            # 更新服务次数
+            companion.service_count += 1
+
+            # 更新平均评分
+            if rating is not None:
+                total_rating = companion.avg_rating * (companion.service_count - 1)
+                companion.avg_rating = (total_rating + Decimal(str(rating))) / companion.service_count
+                
             self.db.commit()
             self.db.refresh(companion)
+            
             return APIResponse.success(
-                data=companion.to_dict(),
+                data=CompanionResponse.model_validate(companion).model_dump(),
                 message="陪伴者统计数据更新成功"
             )
-        except Exception as e:
+        except SQLAlchemyError as e:
             self.db.rollback()
-            return APIResponse.server_error("更新陪伴者统计数据时发生错误")
+            return APIResponse.server_error(message=f'数据库更新陪伴者统计数据操作失败: {str(e)}')

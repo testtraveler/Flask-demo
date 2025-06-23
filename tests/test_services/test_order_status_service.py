@@ -4,10 +4,8 @@ from app import create_app
 from app.db import init_db, get_db_session, drop_db
 from app.services.order_status_service import OrderStatusService
 from app.schemas.order_status_schema import (
-    OrderStatusCreate,
-    OrderStatusUpdate, 
-    OrderStatusRead,
-    OrderStatusResponse
+    OrderStatusCreateRequest,
+    OrderStatusUpdateRequest, 
 )
 
 class TestOrderStatusService(unittest.TestCase):
@@ -32,7 +30,7 @@ class TestOrderStatusService(unittest.TestCase):
         """使用OrderStatusService删除所有订单状态"""
         statuses = self.service.get_all_order_statuses()
         for status in statuses:
-            delete_response, _ = self.service.delete_order_status(status.uuid)
+            delete_response, _ = self.service.delete_order_status(status[0].get_json()['data']['uuid'])
             delete_response = delete_response.get_json()
             self.assertTrue(delete_response['success'])
 
@@ -50,23 +48,22 @@ class TestOrderStatusService(unittest.TestCase):
 
     def test_create_order_status_success(self):
         """测试成功创建订单状态"""
-        status_data = OrderStatusCreate.model_validate({
+        status_data = OrderStatusCreateRequest.model_validate({
             "status": "pending"
         })
         response, status_code = self.service.create_order_status(status_data)
         response_dict = response.get_json()
-        response_obj = OrderStatusResponse.model_validate(response_dict)
         
         self.assertEqual(status_code, 201)
-        self.assertTrue(response_obj.success)
-        self.assertEqual(response_obj.message, "订单状态创建成功")
-        self.assertEqual(response_obj.data['status'], "pending")
-        self.assertIsNotNone(response_obj.data['uuid'])
+        self.assertTrue(response_dict['success'])
+        self.assertEqual(response_dict['message'], "订单状态创建成功")
+        self.assertEqual(response_dict['data']['status'], "pending")
+        self.assertIsNotNone(response_dict['data']['uuid'])
 
     def test_get_order_status_by_uuid_success(self):
         """测试成功获取订单状态"""
         # 先创建一个订单状态
-        status_data = OrderStatusCreate.model_validate({
+        status_data = OrderStatusCreateRequest.model_validate({
             "status": "in_progress"
         })
         create_response, _ = self.service.create_order_status(status_data)
@@ -76,11 +73,10 @@ class TestOrderStatusService(unittest.TestCase):
         # 获取订单状态
         response, status_code = self.service.get_order_status_by_uuid(status_uuid)
         response_dict = response.get_json()
-        response_obj = OrderStatusResponse.model_validate(response_dict)
         
         self.assertEqual(status_code, 200)
-        self.assertTrue(response_obj.success)
-        self.assertEqual(response_obj.data['status'], "in_progress")
+        self.assertTrue(response_dict['success'])
+        self.assertEqual(response_dict['data']['status'], "in_progress")
 
     def test_get_order_status_by_uuid_not_found(self):
         """测试获取不存在的订单状态"""
@@ -94,7 +90,7 @@ class TestOrderStatusService(unittest.TestCase):
     def test_update_order_status_success(self):
         """测试成功更新订单状态"""
         # 先创建一个订单状态
-        status_data = OrderStatusCreate.model_validate({
+        status_data = OrderStatusCreateRequest.model_validate({
             "status": "completed"
         })
         create_response, _ = self.service.create_order_status(status_data)
@@ -103,22 +99,21 @@ class TestOrderStatusService(unittest.TestCase):
         status_uuid = create_response['data']['uuid']
         
         # 更新订单状态
-        update_data = OrderStatusUpdate.model_validate({
+        update_data = OrderStatusUpdateRequest.model_validate({
             "status": "cancelled"
         })
         response, status_code = self.service.update_order_status(status_uuid, update_data)
         response_dict = response.get_json()
-        response_obj = OrderStatusResponse.model_validate(response_dict)
         
         self.assertEqual(status_code, 200)
-        self.assertTrue(response_obj.success)
-        self.assertEqual(response_obj.data['status'], "cancelled")
-        self.assertEqual(response_obj.message, "订单状态更新成功")
+        self.assertTrue(response_dict['success'])
+        self.assertEqual(response_dict['data']['status'], "cancelled")
+        self.assertEqual(response_dict['message'], "订单状态更新成功")
 
     def test_delete_order_status_success(self):
         """测试成功删除订单状态"""
         # 先创建一个订单状态
-        status_data = OrderStatusCreate.model_validate({
+        status_data = OrderStatusCreateRequest.model_validate({
             "status": "unpaid"
         })
         create_response, _ = self.service.create_order_status(status_data)
@@ -130,9 +125,9 @@ class TestOrderStatusService(unittest.TestCase):
         
         self.assertEqual(status_code, 200)
         response_dict = response.get_json()
-        response_obj = OrderStatusResponse.model_validate(response_dict)
-        self.assertTrue(response_obj.success)
-        self.assertEqual(response_obj.message, "订单状态删除成功")
+
+        self.assertTrue(response_dict['success'])
+        self.assertEqual(response_dict['message'], "订单状态删除成功")
         
         # 验证订单状态已被删除
         get_response, status_code = self.service.get_order_status_by_uuid(status_uuid)
@@ -143,10 +138,10 @@ class TestOrderStatusService(unittest.TestCase):
     def test_get_all_order_statuses(self):
         """测试获取所有订单状态"""
         # 创建几个订单状态
-        self.service.create_order_status(OrderStatusCreate.model_validate({
+        self.service.create_order_status(OrderStatusCreateRequest.model_validate({
             "status": "pending"
         }))
-        self.service.create_order_status(OrderStatusCreate.model_validate({
+        self.service.create_order_status(OrderStatusCreateRequest.model_validate({
             "status": "in_progress"
         }))
         
@@ -154,8 +149,7 @@ class TestOrderStatusService(unittest.TestCase):
         order_statuses = self.service.get_all_order_statuses()
         
         self.assertEqual(len(order_statuses), 2)
-        self.assertEqual({os.status for os in order_statuses}, {"pending", "in_progress"})
-        self.assertTrue(all(isinstance(os, OrderStatusRead) for os in order_statuses))
+        self.assertEqual({os[0].get_json()['data']['status'] for os in order_statuses}, {"pending", "in_progress"})
 
 if __name__ == '__main__':
     unittest.main()

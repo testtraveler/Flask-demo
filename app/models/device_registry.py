@@ -31,13 +31,6 @@ class DeviceRegistry(Base):
         self.device_type = device_type
         self.mac_address = mac_address
 
-
-    @validates('mac_address')
-    def validate_mac_address(self, key, mac_address: str):
-        if not validate_mac_address(mac_address):
-            raise DataError(f'Invalid MAC address format: {mac_address}')
-        return mac_address
-
     def __repr__(self):
         return (f'<Device {self.id} uuid={self.uuid_str}'
                 f'user_id={self.user_id} device_type={self.device_type}'

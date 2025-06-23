@@ -6,10 +6,10 @@ from pydantic import ValidationError
 
 from app.schemas.user_role_schema import(
     UserRoleBase,
-    UserRoleCreate,
+    UserRoleCreateRequest,
     UserRoleRead,
-    UserRoleUpdate,
-    UserRoleDelete,
+    UserRoleUpdateRequest,
+    UserRoleDeleteRequest,
     UserRoleResponse,
     UserRoleListResponse,
     UserRolePartialUpdate,
@@ -58,16 +58,16 @@ class TestUserRoleSchema(unittest.TestCase):
         # 测试名称太长
         with self.assertRaises(ValidationError):
             UserRoleBase(role_name=self.too_long_role)
-    # --- UserRoleCreate 测试 ---
+    # --- UserRoleCreateRequest 测试 ---
     def test_create_schema_valid(self):
-        """测试有效的 UserRoleCreate"""
-        role = UserRoleCreate(role_name=self.valid_role)
+        """测试有效的 UserRoleCreateRequest"""
+        role = UserRoleCreateRequest(role_name=self.valid_role)
         self.assertEqual(role.role_name, self.valid_role)
 
     def test_create_schema_invalid(self):
-        """测试无效的 UserRoleCreate"""
+        """测试无效的 UserRoleCreateRequest"""
         with self.assertRaises(ValidationError):
-            UserRoleCreate(role_name=self.invalid_role)
+            UserRoleCreateRequest(role_name=self.invalid_role)
 
     # --- UserRoleRead 测试 ---
     def test_read_schema_valid(self):
@@ -88,27 +88,27 @@ class TestUserRoleSchema(unittest.TestCase):
         self.assertEqual(role.id, 1)
         self.assertEqual(str(role.uuid), str(self.valid_uuid))
 
-    # --- UserRoleUpdate 测试 ---
+    # --- UserRoleUpdateRequest 测试 ---
     def test_update_schema_valid(self):
-        """测试有效的 UserRoleUpdate"""
-        role = UserRoleUpdate(role_name=self.valid_role)
+        """测试有效的 UserRoleUpdateRequest"""
+        role = UserRoleUpdateRequest(role_name=self.valid_role)
         self.assertEqual(role.role_name, self.valid_role)
 
     def test_update_schema_invalid(self):
-        """测试无效的 UserRoleUpdate"""
+        """测试无效的 UserRoleUpdateRequest"""
         with self.assertRaises(ValidationError):
-            UserRoleUpdate(role_name=self.invalid_role)
+            UserRoleUpdateRequest(role_name=self.invalid_role)
 
-    # --- UserRoleDelete 测试 ---
+    # --- UserRoleDeleteRequest 测试 ---
     def test_delete_schema_valid(self):
-        """测试有效的 UserRoleDelete"""
-        role = UserRoleDelete(role_id=1)
+        """测试有效的 UserRoleDeleteRequest"""
+        role = UserRoleDeleteRequest(role_id=1)
         self.assertEqual(role.role_id, 1)
 
     def test_delete_schema_invalid_id(self):
-        """测试无效的 UserRoleDelete"""
+        """测试无效的 UserRoleDeleteRequest"""
         with self.assertRaises(ValidationError):
-            UserRoleDelete(role_id=0)  # ID 必须 > 0
+            UserRoleDeleteRequest(role_id=0)  # ID 必须 > 0
 
     # --- UserRoleResponse 测试 ---
     def test_response_schema_valid(self):

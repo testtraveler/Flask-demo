@@ -11,14 +11,14 @@ from app.services.companion_service import CompanionService
 from app.services.service_type_service import ServiceTypeService
 from app.services.service_order_service import ServiceOrderService
 from app.services.order_status_service import OrderStatusService
-from app.schemas.certification_schema import CertificationCreate
-from app.schemas.companion_schema import CompanionCreate
-from app.schemas.service_type_schema import ServiceTypeCreate
-from app.schemas.service_order_schema import ServiceOrderCreate
-from app.schemas.order_status_schema import OrderStatusCreate
-from app.schemas.alert_schema import AlertCreate, AlertUpdate, AlertRead
-from app.schemas.user_schema import UserCreate
-from app.schemas.user_role_schema import UserRoleCreate
+from app.schemas.certification_schema import CertificationCreateRequest
+from app.schemas.companion_schema import CompanionCreateRequest
+from app.schemas.service_type_schema import ServiceTypeCreateRequest
+from app.schemas.service_order_schema import ServiceOrderCreateRequest
+from app.schemas.order_status_schema import OrderStatusCreateRequest
+from app.schemas.alert_schema import AlertCreateRequest, AlertUpdateRequest
+from app.schemas.user_schema import UserCreateRequest
+from app.schemas.user_role_schema import UserRoleCreateRequest
 
 class TestAlertService(unittest.TestCase):
     @classmethod
@@ -46,13 +46,13 @@ class TestAlertService(unittest.TestCase):
         """创建所有测试依赖项"""
         # 1. 创建用户角色
         role_service = UserRoleService(session)
-        role_data = UserRoleCreate(role_name="admin")
+        role_data = UserRoleCreateRequest(role_name="admin")
         role_response, _ = role_service.create_role(role_data)
         cls.role_id = role_response.get_json()['data']['id']
 
         # 2. 创建用户
         user_service = UserService(session)
-        user_data = UserCreate(
+        user_data = UserCreateRequest(
             user_role_id=cls.role_id,
             password="Test@1234",
             full_name="测试用户",
@@ -64,7 +64,7 @@ class TestAlertService(unittest.TestCase):
 
         # 3. 创建认证
         cert_service = CertificationService(session)
-        cert_data = CertificationCreate(
+        cert_data = CertificationCreateRequest(
             name="测试认证",
             description="测试认证描述"
         )
@@ -73,7 +73,7 @@ class TestAlertService(unittest.TestCase):
 
         # 4. 创建陪伴者
         companion_service = CompanionService(session)
-        companion_data = CompanionCreate(
+        companion_data = CompanionCreateRequest(
             user_id=cls.user_id,
             certification_id=cls.cert_id
         )
@@ -82,7 +82,7 @@ class TestAlertService(unittest.TestCase):
 
         # 5. 创建服务类型
         service_type_service = ServiceTypeService(session)
-        service_type_data = ServiceTypeCreate(
+        service_type_data = ServiceTypeCreateRequest(
             name="日常陪伴",
             description="日常陪伴服务"
         )
@@ -91,13 +91,13 @@ class TestAlertService(unittest.TestCase):
 
         # 6. 创建订单状态
         order_status_service = OrderStatusService(session)
-        order_status_data = OrderStatusCreate(status="pending")
+        order_status_data = OrderStatusCreateRequest(status="pending")
         order_status_response, _ = order_status_service.create_order_status(order_status_data)
         cls.order_status_id = order_status_response.get_json()['data']['id']
 
         # 7. 创建服务订单
         order_service = ServiceOrderService(session)
-        order_data = ServiceOrderCreate(
+        order_data = ServiceOrderCreateRequest(
             customer_id=cls.user_id,
             companion_id=cls.companion_id,
             service_type_id=cls.service_type_id,
@@ -113,7 +113,7 @@ class TestAlertService(unittest.TestCase):
         """清理测试数据"""
         alerts = self.alert_service.get_all_alerts()
         for alert in alerts:
-            self.alert_service.delete_alert(alert.uuid)
+            self.alert_service.delete_alert(alert[0].get_json()['data']['uuid'])
 
     def setUp(self):
         """为每个测试创建新会话和服务实例"""
@@ -130,7 +130,7 @@ class TestAlertService(unittest.TestCase):
 
     def test_create_alert_success(self):
         """测试成功创建告警"""
-        alert_data = AlertCreate(
+        alert_data = AlertCreateRequest(
             user_id=self.user_id,
             alert_type="System",
             message="系统检测到异常行为",
@@ -148,7 +148,7 @@ class TestAlertService(unittest.TestCase):
     def test_get_alert_by_uuid(self):
         """测试根据UUID获取告警"""
         # 先创建告警
-        alert_data = AlertCreate(
+        alert_data = AlertCreateRequest(
             user_id=self.user_id,
             alert_type="Service",
             message="服务异常",
@@ -177,7 +177,7 @@ class TestAlertService(unittest.TestCase):
     def test_update_alert(self):
         """测试更新告警信息"""
         # 先创建告警
-        alert_data = AlertCreate(
+        alert_data = AlertCreateRequest(
             user_id=self.user_id,
             alert_type="Billing",
             message="账单问题",
@@ -187,7 +187,7 @@ class TestAlertService(unittest.TestCase):
         alert_uuid = create_response.get_json()['data']['uuid']
         
         # 更新告警
-        update_data = AlertUpdate(
+        update_data = AlertUpdateRequest(
             message="严重账单问题",
             severity="High",
             resolved_at=datetime.now(timezone.utc)
@@ -203,7 +203,7 @@ class TestAlertService(unittest.TestCase):
     def test_delete_alert(self):
         """测试删除告警"""
         # 先创建告警
-        alert_data = AlertCreate(
+        alert_data = AlertCreateRequest(
             user_id=self.user_id,
             alert_type="Security",
             message="安全漏洞",
@@ -227,13 +227,13 @@ class TestAlertService(unittest.TestCase):
     def test_get_all_alerts(self):
         """测试获取所有告警"""
         # 创建几个告警
-        self.alert_service.create_alert(AlertCreate(
+        self.alert_service.create_alert(AlertCreateRequest(
             user_id=self.user_id,
             alert_type="System",
             message="系统告警1",
             severity="Medium"
         ))
-        self.alert_service.create_alert(AlertCreate(
+        self.alert_service.create_alert(AlertCreateRequest(
             user_id=self.user_id,
             alert_type="Service",
             message="服务告警1",
@@ -244,8 +244,7 @@ class TestAlertService(unittest.TestCase):
         alerts = self.alert_service.get_all_alerts()
         
         self.assertEqual(len(alerts), 2)
-        self.assertEqual({a.alert_type for a in alerts}, {"System", "Service"})
-        self.assertTrue(all(isinstance(a, AlertRead) for a in alerts))
+        self.assertEqual({a[0].get_json()['data']['alert_type'] for a in alerts}, {"System", "Service"})
 
 if __name__ == '__main__':
     unittest.main()

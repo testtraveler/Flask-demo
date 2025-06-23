@@ -10,15 +10,14 @@ from app.services.certification_service import CertificationService
 from app.services.companion_service import CompanionService
 from app.services.service_type_service import ServiceTypeService
 from app.schemas.companion_skill_schema import (
-    CompanionSkillCreate,
-    CompanionSkillUpdate,
-    CompanionSkillRead
+    CompanionSkillCreateRequest,
+    CompanionSkillUpdateRequest,
 )
-from app.schemas.user_role_schema import UserRoleCreate
-from app.schemas.user_schema import UserCreate
-from app.schemas.companion_schema import CompanionCreate
-from app.schemas.certification_schema import CertificationCreate
-from app.schemas.service_type_schema import ServiceTypeCreate
+from app.schemas.user_role_schema import UserRoleCreateRequest
+from app.schemas.user_schema import UserCreateRequest
+from app.schemas.companion_schema import CompanionCreateRequest
+from app.schemas.certification_schema import CertificationCreateRequest
+from app.schemas.service_type_schema import ServiceTypeCreateRequest
 
 class TestCompanionSkillService(unittest.TestCase):
     @classmethod
@@ -46,13 +45,13 @@ class TestCompanionSkillService(unittest.TestCase):
         """创建所有测试依赖项"""
         # 1. 创建用户角色
         role_service = UserRoleService(session)
-        role_data = UserRoleCreate(role_name="admin")
+        role_data = UserRoleCreateRequest(role_name="admin")
         role_response, _ = role_service.create_role(role_data)
         cls.role_id = role_response.get_json()['data']['id']
 
         # 2. 创建用户
         user_service = UserService(session)
-        user_data = UserCreate(
+        user_data = UserCreateRequest(
             user_role_id=cls.role_id,
             password="Test@1234",
             full_name="测试用户",
@@ -65,7 +64,7 @@ class TestCompanionSkillService(unittest.TestCase):
 
         # 3. 创建认证
         cert_service = CertificationService(session)
-        cert_data = CertificationCreate(
+        cert_data = CertificationCreateRequest(
             name="测试认证",
             description="测试认证描述"
         )
@@ -75,7 +74,7 @@ class TestCompanionSkillService(unittest.TestCase):
 
         # 4. 创建陪伴者
         companion_service = CompanionService(session)
-        companion_data = CompanionCreate(
+        companion_data = CompanionCreateRequest(
             user_id=cls.user_id,
             certification_id=cls.cert_id
         )
@@ -85,7 +84,7 @@ class TestCompanionSkillService(unittest.TestCase):
 
         # 5. 创建服务类型
         service_type_service = ServiceTypeService(session)
-        service_type_data = ServiceTypeCreate(
+        service_type_data = ServiceTypeCreateRequest(
             name="日常陪伴",
             description="日常陪伴服务"
         )
@@ -108,12 +107,12 @@ class TestCompanionSkillService(unittest.TestCase):
         """通过服务层删除所有技能"""
         skills = self.service.get_all_companion_skills()
         for skill in skills:
-            self.service.delete_companion_skill_by_uuid(skill.uuid)
+            self.service.delete_companion_skill_by_uuid(skill[0].get_json()['data']['uuid'])
 
     def test_create_companion_skill_success(self):
         """测试成功创建技能"""
         # 通过服务层创建技能
-        skill_data = CompanionSkillCreate(
+        skill_data = CompanionSkillCreateRequest(
             companion_id=self.companion_id,
             service_type_id=self.service_type_id,
             proficiency_level="Skilled"
@@ -139,7 +138,7 @@ class TestCompanionSkillService(unittest.TestCase):
     def test_create_companion_skill_conflict(self):
         """测试创建已存在的技能"""
         # 先通过服务层创建技能
-        skill_data = CompanionSkillCreate(
+        skill_data = CompanionSkillCreateRequest(
             companion_id=self.companion_id,
             service_type_id=self.service_type_id,
             proficiency_level="Skilled"
@@ -157,7 +156,7 @@ class TestCompanionSkillService(unittest.TestCase):
     def test_get_companion_skill_by_uuids_success(self):
         """测试成功获取技能"""
         # 通过服务层创建技能
-        skill_data = CompanionSkillCreate(
+        skill_data = CompanionSkillCreateRequest(
             companion_id=self.companion_id,
             service_type_id=self.service_type_id,
             proficiency_level="Skilled"
@@ -179,7 +178,7 @@ class TestCompanionSkillService(unittest.TestCase):
     def test_get_companion_skill_by_uuid_success(self):
         """测试通过uuid成功获取技能"""
         # 通过服务层创建技能
-        skill_data = CompanionSkillCreate(
+        skill_data = CompanionSkillCreateRequest(
             companion_id=self.companion_id,
             service_type_id=self.service_type_id,
             proficiency_level="Skilled"
@@ -198,7 +197,7 @@ class TestCompanionSkillService(unittest.TestCase):
     def test_update_companion_skill_by_uuids_success(self):
         """测试成功更新技能"""
         # 通过服务层创建技能
-        skill_data = CompanionSkillCreate(
+        skill_data = CompanionSkillCreateRequest(
             companion_id=self.companion_id,
             service_type_id=self.service_type_id,
             proficiency_level="Skilled"
@@ -206,7 +205,7 @@ class TestCompanionSkillService(unittest.TestCase):
         create_response, _ = self.service.create_companion_skill(skill_data)
         
         # 通过服务层更新技能
-        update_data = CompanionSkillUpdate(proficiency_level="Advanced")
+        update_data = CompanionSkillUpdateRequest(proficiency_level="Advanced")
         response, status_code = self.service.update_companion_skill_by_uuids(
             self.companion_uuid, self.service_type_uuid, update_data
         )
@@ -225,7 +224,7 @@ class TestCompanionSkillService(unittest.TestCase):
     def test_update_compannion_skill_by_uuid_success(self):
         """测试通过uuid成功更新技能"""
         # 通过服务层创建技能
-        skill_data = CompanionSkillCreate(
+        skill_data = CompanionSkillCreateRequest(
             companion_id=self.companion_id,
             service_type_id=self.service_type_id,
             proficiency_level="Skilled"
@@ -234,8 +233,8 @@ class TestCompanionSkillService(unittest.TestCase):
         skill_uuid = create_response.get_json()['data']['uuid']
         
         # 通过服务层更新技能
-        update_data = CompanionSkillUpdate(proficiency_level="Expert")
-        response, status_code = self.service.update_compannion_skill_by_uuid(
+        update_data = CompanionSkillUpdateRequest(proficiency_level="Expert")
+        response, status_code = self.service.update_companion_skill_by_uuid(
             skill_uuid, update_data
         )
         response_dict = response.get_json()
@@ -251,7 +250,7 @@ class TestCompanionSkillService(unittest.TestCase):
     def test_delete_companion_skill_by_uuids_success(self):
         """测试成功删除技能"""
         # 通过服务层创建技能
-        skill_data = CompanionSkillCreate(
+        skill_data = CompanionSkillCreateRequest(
             companion_id=self.companion_id,
             service_type_id=self.service_type_id,
             proficiency_level="Skilled"
@@ -277,7 +276,7 @@ class TestCompanionSkillService(unittest.TestCase):
     def test_delete_companion_skill_by_uuid_success(self):
         """测试通过uuid成功删除技能"""
         # 通过服务层创建技能
-        skill_data = CompanionSkillCreate(
+        skill_data = CompanionSkillCreateRequest(
             companion_id=self.companion_id,
             service_type_id=self.service_type_id,
             proficiency_level="Skilled"
@@ -300,21 +299,21 @@ class TestCompanionSkillService(unittest.TestCase):
     def test_get_all_companion_skills(self):
         """测试获取所有技能"""
         # 通过服务层创建几个技能
-        self.service.create_companion_skill(CompanionSkillCreate(
+        self.service.create_companion_skill(CompanionSkillCreateRequest(
             companion_id=self.companion_id,
             service_type_id=self.service_type_id,
             proficiency_level="Skilled"
         ))
         
         # 创建另一个服务类型
-        service_type_data = ServiceTypeCreate(
+        service_type_data = ServiceTypeCreateRequest(
             name="医疗陪护",
             description="医疗陪护服务"
         )
         service_type_response, _ = ServiceTypeService(self.session).create_service_type(service_type_data)
         new_service_type_id = service_type_response.get_json()['data']['id']
         
-        self.service.create_companion_skill(CompanionSkillCreate(
+        self.service.create_companion_skill(CompanionSkillCreateRequest(
             companion_id=self.companion_id,
             service_type_id=new_service_type_id,
             proficiency_level="Advanced"
@@ -324,8 +323,7 @@ class TestCompanionSkillService(unittest.TestCase):
         companion_skills = self.service.get_all_companion_skills()
         
         self.assertEqual(len(companion_skills), 2)
-        self.assertEqual({cs.proficiency_level for cs in companion_skills}, {"Skilled", "Advanced"})
-        self.assertTrue(all(isinstance(cs, CompanionSkillRead) for cs in companion_skills))
+        self.assertEqual({cs[0].get_json()['data']['proficiency_level'] for cs in companion_skills}, {"Skilled", "Advanced"})
 
 if __name__ == '__main__':
     unittest.main()

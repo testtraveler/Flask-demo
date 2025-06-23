@@ -1,8 +1,8 @@
 """使用 Pydantic V2 定义服务订单模式"""
+from pydantic import BaseModel, Field, ConfigDict, field_validator
 from datetime import datetime
-from pydantic import BaseModel, Field, field_validator, ConfigDict
 from typing import Optional
-from ..utils import mysql_timestamp
+from uuid import UUID
 
 class ServiceOrderBase(BaseModel):
     """服务订单基础模式"""
@@ -59,16 +59,6 @@ class ServiceOrderBase(BaseModel):
         description="服务地址",
         examples=["北京市朝阳区XX街道123号"]
     )
-    created_at: Optional[datetime] = Field(
-        None,
-        description="创建时间(自动生成)",
-        exclude=True
-    )
-    completed_at: Optional[datetime] = Field(
-        None,
-        description="完成时间",
-        exclude=True
-    )
 
     model_config = ConfigDict(
         from_attributes=True,
@@ -82,14 +72,12 @@ class ServiceOrderBase(BaseModel):
                 "order_status_id": 1,
                 "scheduled_time": "2023-01-01T10:00:00",
                 "duration_minutes": 60,
-                "address": "北京市朝阳区XX街道123号",
-                "created_at": "2023-01-01T00:00:00",
-                "completed_at": None
+                "address": "北京市朝阳区XX街道123号"
             }
         }
     )
 
-class ServiceOrderCreate(BaseModel):
+class ServiceOrderCreateRequest(BaseModel):
     """创建服务订单请求模式"""
     customer_id: int = Field(
         ...,
@@ -148,39 +136,14 @@ class ServiceOrderCreate(BaseModel):
         }
     )
 
-class ServiceOrderRead(ServiceOrderBase):
-    """读取服务订单响应模式"""
-    id: int = Field(..., description="订单ID", examples=[1])
-    uuid: bytes | str = Field(..., description="订单UUID", examples=["123e4567-e89b-12d3-a456-426614174000"])
-    
-    @field_validator('uuid', mode='before')
-    def convert_uuid_to_bytes(cls, v):
-        """确保UUID最终存储为bytes类型"""
-        from uuid import UUID
-        if isinstance(v, str):
-            return UUID(v).bytes
-        return v
-
-    model_config = ConfigDict(
-        json_schema_extra={
-            "example": {
-                "id": 1,
-                "uuid": "123e4567-e89b-12d3-a456-426614174000",
-                "customer_id": 1,
-                "companion_id": 2,
-                "service_type_id": 1,
-                "order_status_id": 1,
-                "scheduled_time": "2023-01-01T10:00:00",
-                "duration_minutes": 60,
-                "address": "北京市朝阳区XX街道123号",
-                "created_at": "2023-01-01T00:00:00",
-                "completed_at": None
-            }
-        }
-    )
-
-class ServiceOrderUpdate(BaseModel):
+class ServiceOrderUpdateRequest(BaseModel):
     """更新服务订单请求模式"""
+    customer_id: Optional[int] = Field(
+        None,
+        gt=0,
+        description="新客户ID(关联users.id)",
+        examples=[1]
+    )
     companion_id: Optional[int] = Field(
         None,
         gt=0,
@@ -221,6 +184,8 @@ class ServiceOrderUpdate(BaseModel):
         from_attributes=True,
         json_schema_extra={
             "example": {
+                "uuid": "123e4567-e89b-12d3-a456-426614174000",
+                "customer_id": 1,
                 "companion_id": 3,
                 "service_type_id": 2,
                 "order_status_id": 2,
@@ -231,72 +196,38 @@ class ServiceOrderUpdate(BaseModel):
         }
     )
 
-class ServiceOrderDelete(BaseModel):
-    """删除服务订单请求模式"""
-    order_id: int = Field(
-        ...,
-        gt=0,
-        description="要删除的订单ID",
-        examples=[1]
-    )
+class ServiceOrderResponse(ServiceOrderBase):
+    """服务订单响应模式"""
+    id: int = Field(..., description="订单ID", examples=[1])
+    uuid: bytes | str = Field(..., description="订单UUID", examples=["123e4567-e89b-12d3-a456-426614174000"])
+    
+    @field_validator('uuid', mode='before')
+    def convert_uuid_to_str(cls, v):
+        """确保UUID最终为字符串类型"""
+        if isinstance(v, bytes):
+            return str(UUID(bytes=v))
+        return v
     
     model_config = ConfigDict(
         from_attributes=True,
         json_schema_extra={
             "example": {
-                "order_id": 1
-            }
-        }
-    )
-
-class ServiceOrderResponse(BaseModel):
-    """服务订单操作响应模式"""
-    success: bool = Field(
-        ...,
-        description="操作是否成功"
-    )
-    message: str = Field(
-        ...,
-        description="操作结果消息",
-        examples=["操作成功"]
-    )
-    data: Optional[dict] = Field(
-        None,
-        description="返回的数据"
-    )
-    uuid: Optional[str] = Field(
-        None,
-        description="订单UUID字符串",
-        examples=["123e4567-e89b-12d3-a456-426614174000"]
-    )
-    timestamp: datetime = Field(
-        default_factory=datetime.now,
-        description="响应时间戳"
-    )
-    
-    model_config = ConfigDict(
-        from_attributes=True,
-        json_schema_extra={
-            "example": {
-                "success": True,
-                "message": "订单创建成功",
-                "data": {
-                    "id": 1,
-                    "customer_id": 1,
-                    "companion_id": 2,
-                    "scheduled_time": "2023-01-01T10:00:00"
-                },
+                "id": 1,
                 "uuid": "123e4567-e89b-12d3-a456-426614174000",
-                "timestamp": "2023-01-01T00:00:00"
+                "customer_id": 1,
+                "companion_id": 2,
+                "service_type_id": 1,
+                "order_status_id": 1,
+                "scheduled_time": "2023-01-01T10:00:00",
+                "duration_minutes": 60,
+                "address": "北京市朝阳区XX街道123号"
             }
         }
     )
 
 __all__ = [
     'ServiceOrderBase',
-    'ServiceOrderCreate',
-    'ServiceOrderRead',
-    'ServiceOrderUpdate',
-    'ServiceOrderDelete',
-    'ServiceOrderResponse'
+    'ServiceOrderCreateRequest',
+    'ServiceOrderUpdateRequest',
+    'ServiceOrderResponse',
 ]

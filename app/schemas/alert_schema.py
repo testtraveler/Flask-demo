@@ -2,6 +2,7 @@
 from datetime import datetime
 from pydantic import BaseModel, Field, ConfigDict, field_validator
 from typing import Optional, Literal
+from uuid import UUID
 from ..utils import validate_alert_type, validate_severity
 
 class AlertBase(BaseModel):
@@ -46,10 +47,9 @@ class AlertBase(BaseModel):
         description="严重程度(Low/Medium/High/Critical)",
         examples=["Medium"]
     )
-    triggered_at: Optional[datetime] = Field(
-        None,
-        description="触发时间(自动生成)",
-        exclude=True
+    triggered_at: datetime = Field(
+        default_factory=datetime.now,
+        description="触发时间"
     )
     resolved_at: Optional[datetime] = Field(
         None,
@@ -58,12 +58,14 @@ class AlertBase(BaseModel):
 
     @field_validator('alert_type')
     def validate_alert_type(cls, v):
+        """验证告警类型是否有效"""
         if not validate_alert_type(v):
             raise ValueError("无效的告警类型")
         return v
 
     @field_validator('severity')
     def validate_severity(cls, v):
+        """验证严重程度是否有效"""
         if not validate_severity(v):
             raise ValueError("无效的严重程度")
         return v
@@ -85,7 +87,7 @@ class AlertBase(BaseModel):
         }
     )
 
-class AlertCreate(BaseModel):
+class AlertCreateRequest(BaseModel):
     """创建告警请求模式"""
     user_id: int = Field(
         ...,
@@ -115,18 +117,20 @@ class AlertCreate(BaseModel):
         description="严重程度(Low/Medium/High/Critical)",
         examples=["Medium"]
     )
+    triggered_at: Optional[datetime] = Field(
+        None,
+        description="触发时间(可选，默认为当前时间)"
+    )
 
     @field_validator('alert_type')
     def validate_alert_type(cls, v):
-        if not validate_alert_type(v):
-            raise ValueError("无效的告警类型")
-        return v
+        """验证告警类型"""
+        return AlertBase.validate_alert_type(v)
 
     @field_validator('severity')
     def validate_severity(cls, v):
-        if not validate_severity(v):
-            raise ValueError("无效的严重程度")
-        return v
+        """验证严重程度"""
+        return AlertBase.validate_severity(v)
 
     model_config = ConfigDict(
         from_attributes=True,
@@ -141,36 +145,7 @@ class AlertCreate(BaseModel):
         }
     )
 
-class AlertRead(AlertBase):
-    """读取告警响应模式"""
-    id: int = Field(..., description="告警ID", examples=[1])
-    uuid: bytes | str = Field(..., description="告警UUID", examples=["123e4567-e89b-12d3-a456-426614174000"])
-
-    @field_validator('uuid', mode='before')
-    def convert_uuid_to_bytes(cls, v):
-        """确保UUID最终存储为bytes类型"""
-        from uuid import UUID
-        if isinstance(v, str):
-            return UUID(v).bytes
-        return v
-
-    model_config = ConfigDict(
-        json_schema_extra={
-            "example": {
-                "id": 1,
-                "uuid": "123e4567-e89b-12d3-a456-426614174000",
-                "user_id": 1,
-                "service_order_id": 1,
-                "alert_type": "System",
-                "message": "系统检测到异常行为",
-                "severity": "Medium",
-                "triggered_at": "2023-01-01T00:00:00",
-                "resolved_at": None
-            }
-        }
-    )
-
-class AlertUpdate(BaseModel):
+class AlertUpdateRequest(BaseModel):
     """更新告警请求模式"""
     resolved_at: Optional[datetime] = Field(
         None,
@@ -192,20 +167,23 @@ class AlertUpdate(BaseModel):
 
     @field_validator('alert_type')
     def validate_alert_type(cls, v):
-        if v is not None and not validate_alert_type(v):
-            raise ValueError("无效的告警类型")
+        """验证告警类型"""
+        if v is not None:
+            return AlertBase.validate_alert_type(v)
         return v
 
     @field_validator('severity')
     def validate_severity(cls, v):
-        if v is not None and not validate_severity(v):
-            raise ValueError("无效的严重程度")
+        """验证严重程度"""
+        if v is not None:
+            return AlertBase.validate_severity(v)
         return v
 
     model_config = ConfigDict(
         from_attributes=True,
         json_schema_extra={
             "example": {
+                "uuid": "123e4567-e89b-12d3-a456-426614174000",
                 "resolved_at": "2023-01-02T00:00:00",
                 "message": "问题已解决",
                 "severity": "Low",
@@ -214,71 +192,38 @@ class AlertUpdate(BaseModel):
         }
     )
 
-class AlertDelete(BaseModel):
-    """删除告警请求模式"""
-    alert_id: int = Field(
-        ...,
-        gt=0,
-        description="要删除的告警ID",
-        examples=[1]
-    )
+class AlertResponse(AlertBase):
+    """告警响应模式"""
+    id: int = Field(..., description="告警ID", examples=[1])
+    uuid: str = Field(..., description="告警UUID", examples=["123e4567-e89b-12d3-a456-426614174000"])
+    
+    @field_validator('uuid', mode='before')
+    def convert_uuid_to_str(cls, v):
+        """确保UUID最终为字符串类型"""
+        if isinstance(v, bytes):
+            return str(UUID(bytes=v))
+        return v
     
     model_config = ConfigDict(
         from_attributes=True,
         json_schema_extra={
             "example": {
-                "alert_id": 1
-            }
-        }
-    )
-
-class AlertResponse(BaseModel):
-    """告警操作响应模式"""
-    success: bool = Field(
-        ...,
-        description="操作是否成功"
-    )
-    message: str = Field(
-        ...,
-        description="操作结果消息",
-        examples=["操作成功"]
-    )
-    data: Optional[dict] = Field(
-        None,
-        description="返回的数据"
-    )
-    uuid: Optional[str] = Field(
-        None,
-        description="告警UUID字符串",
-        examples=["123e4567-e89b-12d3-a456-426614174000"]
-    )
-    timestamp: datetime = Field(
-        default_factory=datetime.now,
-        description="响应时间戳"
-    )
-    
-    model_config = ConfigDict(
-        from_attributes=True,
-        json_schema_extra={
-            "example": {
-                "success": True,
-                "message": "告警创建成功",
-                "data": {
-                    "id": 1,
-                    "user_id": 1,
-                    "alert_type": "System"
-                },
+                "id": 1,
                 "uuid": "123e4567-e89b-12d3-a456-426614174000",
-                "timestamp": "2023-01-01 0:00:00"
+                "user_id": 1,
+                "service_order_id": 1,
+                "alert_type": "System",
+                "message": "系统检测到异常行为",
+                "severity": "Medium",
+                "triggered_at": "2023-01-01T00:00:00",
+                "resolved_at": None
             }
         }
     )
 
 __all__ = [
     "AlertBase",
-    "AlertCreate",
-    "AlertRead",
-    "AlertUpdate",
-    "AlertDelete",
-    "AlertResponse"
+    "AlertCreateRequest",
+    "AlertUpdateRequest",
+    "AlertResponse",
 ]

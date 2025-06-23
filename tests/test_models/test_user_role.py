@@ -1,5 +1,4 @@
 import unittest
-from uuid_extensions import uuid7, uuid7str
 from app import create_app
 from app.db import init_db, drop_db, get_db_session
 from app.models.user_role import UserRole

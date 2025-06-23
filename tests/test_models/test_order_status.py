@@ -1,9 +1,9 @@
-# tests/test_models/test_order_status.py
 import unittest
+from uuid_extensions import uuid7, uuid7str
 from app import create_app
-from app.db import engine, Base
+from app.db import init_db, drop_db, get_db_session
+from app.models.user_role import UserRole
 from app.models.order_status import OrderStatus
-from sqlalchemy.orm import sessionmaker
 from sqlalchemy import delete, inspect
 
 class TestOrderStatus(unittest.TestCase):
@@ -13,30 +13,33 @@ class TestOrderStatus(unittest.TestCase):
         cls.app = create_app('development')
         cls.app_context = cls.app.app_context()
         cls.app_context.push()
-        
-        cls.Session = sessionmaker(bind=engine)
-        Base.metadata.drop_all(engine)
-        Base.metadata.create_all(engine)
+        cls.db_session = get_db_session()
+        init_db(cls.app)
 
     @classmethod
     def tearDownClass(cls):
         """清理测试数据库"""
-        Base.metadata.drop_all(engine)
+        cls.db_session.close()
+        drop_db(cls.app)
         cls.app_context.pop()
 
     def setUp(self):
-        """为每个测试创建新会话"""
-        self.session = self.Session()
-
-    def tearDown(self):
-        """回滚并关闭会话，清理测试数据"""
-        self.session.rollback()
-        # 额外清理：删除所有OrderStatus记录（确保测试间数据隔离）
+        """为每个测试创建新会话并清理数据"""
+        self.session = get_db_session()
         self.session.execute(delete(OrderStatus))
         self.session.commit()
-        self.session.close()
 
-    # 其他测试方法...
+    def tearDown(self):
+        """回滚会话"""
+        self.session.rollback()
+
+    def test_creation(self):
+        """测试订单状态创建"""
+        status = OrderStatus(status="pending")
+        self.session.add(status)
+        self.session.commit()
+        saved_status = self.session.query(OrderStatus).first()
+        self.assertEqual(saved_status.status, "pending")
 
 if __name__ == '__main__':
-    unittest.main()
+    unittest.main() 

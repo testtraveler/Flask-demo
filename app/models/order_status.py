@@ -20,13 +20,6 @@ class OrderStatus(Base):
     service_orders = relationship('ServiceOrder', back_populates='status')
     def __init__(self, status: str):
         self.status = status
-        
-    @validates('status')
-    def validate_status(self, key, value):
-        if not validate_service_order_status(value):
-            raise DataError(f"Invalid order status: {value}\nValid order status: pending, matched, in_progress, unpaid, completed, cancelled, failed")
-        return value
-
 
     def __repr__(self):
         return (f'<OrderStatus {self.id} uuid={self.uuid_str}'

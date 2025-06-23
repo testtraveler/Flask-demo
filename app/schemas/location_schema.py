@@ -2,6 +2,7 @@
 from datetime import datetime
 from pydantic import BaseModel, Field, field_validator, ConfigDict
 from typing import Optional
+from uuid import UUID
 from ..utils.validation import validate_coordinates
 
 class LocationBase(BaseModel):
@@ -44,14 +45,10 @@ class LocationBase(BaseModel):
         description="经度(-180到180,精度6位小数)",
         examples=[116.4074]
     )
-    recorded_at: Optional[datetime] = Field(
-        None,
-        description="记录时间(自动生成)",
-        exclude=True
-    )
 
     @field_validator('latitude', 'longitude')
     def validate_coords(cls, v, info):
+        """验证坐标值是否有效"""
         if not validate_coordinates(
             v if info.field_name == 'latitude' else 0,
             v if info.field_name == 'longitude' else 0
@@ -68,13 +65,12 @@ class LocationBase(BaseModel):
                 "user_id": 1,
                 "order_id": 1,
                 "latitude": 39.9042,
-                "longitude": 116.4074,
-                "recorded_at": "2023-01-01T00:00:00"
+                "longitude": 116.4074
             }
         }
     )
 
-class LocationCreate(BaseModel):
+class LocationCreateRequest(BaseModel):
     """创建位置请求模式"""
     user_id: int = Field(
         ...,
@@ -105,12 +101,8 @@ class LocationCreate(BaseModel):
 
     @field_validator('latitude', 'longitude')
     def validate_coords(cls, v, info):
-        if not validate_coordinates(
-            v if info.field_name == 'latitude' else 0,
-            v if info.field_name == 'longitude' else 0
-        ):
-            raise ValueError(f'无效的{info.field_name}值')
-        return v
+        """验证坐标值"""
+        return LocationBase.validate_coords(v, info)
 
     model_config = ConfigDict(
         from_attributes=True,
@@ -124,34 +116,7 @@ class LocationCreate(BaseModel):
         }
     )
 
-class LocationRead(LocationBase):
-    """读取位置响应模式"""
-    id: int = Field(..., description="位置ID", examples=[1])
-    uuid: bytes | str = Field(..., description="位置UUID", examples=["123e4567-e89b-12d3-a456-426614174000"])
-    
-    @field_validator('uuid', mode='before')
-    def convert_uuid_to_bytes(cls, v):
-        """确保UUID最终存储为bytes类型"""
-        from uuid import UUID
-        if isinstance(v, str):
-            return UUID(v).bytes
-        return v
-
-    model_config = ConfigDict(
-        json_schema_extra={
-            "example": {
-                "id": 1,
-                "uuid": "123e4567-e89b-12d3-a456-426614174000",
-                "user_id": 1,
-                "order_id": 1,
-                "latitude": 39.9042,
-                "longitude": 116.4074,
-                "recorded_at": "2023-01-01T00:00:00"
-            }
-        }
-    )
-
-class LocationUpdate(BaseModel):
+class LocationUpdateRequest(BaseModel):
     """更新位置请求模式"""
     latitude: Optional[float] = Field(
         None,
@@ -170,89 +135,53 @@ class LocationUpdate(BaseModel):
 
     @field_validator('latitude', 'longitude')
     def validate_coords(cls, v, info):
-        if not validate_coordinates(
-            v if info.field_name == 'latitude' else 0,
-            v if info.field_name == 'longitude' else 0
-        ):
-            raise ValueError(f'无效的{info.field_name}值')
+        """验证坐标值"""
+        if v is not None:
+            return LocationBase.validate_coords(v, info)
         return v
 
     model_config = ConfigDict(
         from_attributes=True,
         json_schema_extra={
             "example": {
+                "uuid": "123e4567-e89b-12d3-a456-426614174000",
                 "latitude": 39.9130,
                 "longitude": 116.3903
             }
         }
     )
 
-class LocationDelete(BaseModel):
-    """删除位置请求模式"""
-    location_id: int = Field(
-        ...,
-        gt=0,
-        description="要删除的位置ID",
-        examples=[1]
-    )
+class LocationResponse(LocationBase):
+    """位置响应模式"""
+    id: int = Field(..., description="位置ID", examples=[1])
+    uuid: bytes | str = Field(..., description="位置UUID", examples=["123e4567-e89b-12d3-a456-426614174000"])
+    
+    @field_validator('uuid', mode='before')
+    def convert_uuid_to_str(cls, v):
+        """确保UUID最终为字符串类型"""
+        if isinstance(v, bytes):
+            return str(UUID(bytes=v))
+        return v
     
     model_config = ConfigDict(
         from_attributes=True,
         json_schema_extra={
             "example": {
-                "location_id": 1
+                "id": 1,
+                "uuid": "123e4567-e89b-12d3-a456-426614174000",
+                "user_id": 1,
+                "order_id": 1,
+                "latitude": 39.9042,
+                "longitude": 116.4074
             }
         }
     )
 
-class LocationResponse(BaseModel):
-    """位置操作响应模式"""
-    success: bool = Field(
-        ...,
-        description="操作是否成功"
-    )
-    message: str = Field(
-        ...,
-        description="操作结果消息",
-        examples=["操作成功"]
-    )
-    data: Optional[dict] = Field(
-        None,
-        description="返回的数据"
-    )
-    uuid: Optional[str] = Field(
-        None,
-        description="位置UUID字符串",
-        examples=["123e4567-e89b-12d3-a456-426614174000"]
-    )
-    timestamp: datetime = Field(
-        default_factory=datetime.now,
-        description="响应时间戳"
-    )
-    
-    model_config = ConfigDict(
-        from_attributes=True,
-        json_schema_extra={
-            "example": {
-                "success": True,
-                "message": "位置创建成功",
-                "data": {
-                    "id": 1,
-                    "user_id": 1,
-                    "latitude": 39.9042,
-                    "longitude": 116.4074
-                },
-                "uuid": "123e4567-e89b-12d3-a456-426614174000",
-                "timestamp": "2023-01-01T00:00:00"
-            }
-        }
-    )
+
 
 __all__ = [
     'LocationBase',
-    'LocationCreate',
-    'LocationRead',
-    'LocationUpdate',
-    'LocationDelete',
-    'LocationResponse'
+    'LocationCreateRequest',
+    'LocationUpdateRequest',
+    'LocationResponse',
 ]

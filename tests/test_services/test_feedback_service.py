@@ -12,18 +12,16 @@ from app.services.service_order_service import ServiceOrderService
 from app.services.service_type_service import ServiceTypeService
 from app.services.order_status_service import OrderStatusService
 from app.schemas.feedback_schema import (
-    FeedbackCreate,
-    FeedbackUpdate, 
-    FeedbackRead,
-    FeedbackResponse
+    FeedbackCreateRequest,
+    FeedbackUpdateRequest, 
 )
-from app.schemas.user_schema import UserCreate
-from app.schemas.user_role_schema import UserRoleCreate
-from app.schemas.companion_schema import CompanionCreate
-from app.schemas.certification_schema import CertificationCreate
-from app.schemas.service_order_schema import ServiceOrderCreate
-from app.schemas.service_type_schema import ServiceTypeCreate
-from app.schemas.order_status_schema import OrderStatusCreate
+from app.schemas.user_schema import UserCreateRequest
+from app.schemas.user_role_schema import UserRoleCreateRequest
+from app.schemas.companion_schema import CompanionCreateRequest
+from app.schemas.certification_schema import CertificationCreateRequest
+from app.schemas.service_order_schema import ServiceOrderCreateRequest
+from app.schemas.service_type_schema import ServiceTypeCreateRequest
+from app.schemas.order_status_schema import OrderStatusCreateRequest
 
 class TestFeedbackService(unittest.TestCase):
     @classmethod
@@ -48,42 +46,43 @@ class TestFeedbackService(unittest.TestCase):
         # 删除所有反馈
         feedbacks = self.feedback_service.get_all_feedbacks()
         for feedback in feedbacks:
-            self.feedback_service.delete_feedback(feedback.uuid)
+            self.feedback_service.delete_feedback(feedback[0].get_json()['data']['uuid'])
         
         # 删除所有订单
         orders = self.order_service.get_all_service_orders()
         for order in orders:
-            self.order_service.delete_service_order(order.uuid)
+            self.order_service.delete_service_order(order[0].get_json()['data']['uuid'])
+
             
         # 删除所有服务类型
         service_types = self.service_type_service.get_all_service_types()
         for service_type in service_types:
-            self.service_type_service.delete_service_type(service_type.uuid)
+            self.service_type_service.delete_service_type(service_type[0].get_json()['data']['uuid'])
         
         # 删除所有订单状态
         order_statuses = self.order_status_service.get_all_order_statuses()
         for order_status in order_statuses:
-            self.order_status_service.delete_order_status(order_status.uuid)
+            self.order_status_service.delete_order_status(order_status[0].get_json()['data']['uuid'])
             
         # 删除所有陪伴者
         companions = self.companion_service.get_all_companions()
         for companion in companions:
-            self.companion_service.delete_companion(companion.uuid)
+            self.companion_service.delete_companion(companion[0].get_json()['data']['uuid'])
             
         # 删除所有认证
         certifications = self.cert_service.get_all_certifications()
         for certification in certifications:
-            self.cert_service.delete_certification(certification.uuid)
+            self.cert_service.delete_certification(certification[0].get_json()['data']['uuid'])
             
         # 删除所有测试用户
         users = self.user_service.get_all_users()
         for user in users:
-            self.user_service.delete_user(user.uuid)
+            self.user_service.delete_user(user[0].get_json()['data']['uuid'])
             
         # 删除所有测试角色
         roles = self.role_service.get_all_roles()
         for role in roles:
-            self.role_service.delete_role(role.uuid)
+            self.role_service.delete_role(role[0].get_json()['data']['uuid'])
 
     def setUp(self):
         """为每个测试创建新会话和服务实例"""
@@ -99,12 +98,12 @@ class TestFeedbackService(unittest.TestCase):
         self.cleanup_test_data()
 
         # 创建测试角色
-        role_data = UserRoleCreate(role_name="admin")
+        role_data = UserRoleCreateRequest(role_name="admin")
         role_response, _ = self.role_service.create_role(role_data)
         self.test_role_id = role_response.get_json()['data']['id']
 
         # 创建测试用户
-        user_data = UserCreate(
+        user_data = UserCreateRequest(
             user_role_id=self.test_role_id,
             password="Test@1234",
             full_name="测试用户",
@@ -115,7 +114,7 @@ class TestFeedbackService(unittest.TestCase):
         self.test_user_id = user_response.get_json()['data']['id']
 
         # 创建认证
-        cert_data = CertificationCreate(
+        cert_data = CertificationCreateRequest(
             name="测试认证",
             description="测试认证描述"
         )
@@ -123,7 +122,7 @@ class TestFeedbackService(unittest.TestCase):
         self.cert_id = cert_response.get_json()['data']['id']
 
         # 创建陪伴者
-        companion_data = CompanionCreate(
+        companion_data = CompanionCreateRequest(
             user_id=self.test_user_id,
             certification_id=self.cert_id
         )
@@ -131,7 +130,7 @@ class TestFeedbackService(unittest.TestCase):
         self.companion_id = companion_response.get_json()['data']['id']
 
         # 创建服务类型
-        service_type_data = ServiceTypeCreate(
+        service_type_data = ServiceTypeCreateRequest(
             name="日常陪伴",
             description="日常陪伴服务"
         )
@@ -139,12 +138,12 @@ class TestFeedbackService(unittest.TestCase):
         self.service_type_id = service_type_response.get_json()['data']['id']
 
         # 创建订单状态
-        order_status_data = OrderStatusCreate(status="completed")
+        order_status_data = OrderStatusCreateRequest(status="completed")
         order_status_response, _ = self.order_status_service.create_order_status(order_status_data)
         self.order_status_id = order_status_response.get_json()['data']['id']
 
         # 创建服务订单
-        order_data = ServiceOrderCreate(
+        order_data = ServiceOrderCreateRequest(
             customer_id=self.test_user_id,
             companion_id=self.companion_id,
             service_type_id=self.service_type_id,
@@ -163,7 +162,7 @@ class TestFeedbackService(unittest.TestCase):
 
     def test_create_feedback_success(self):
         """测试成功创建反馈"""
-        feedback_data = FeedbackCreate(
+        feedback_data = FeedbackCreateRequest(
             user_id=self.test_user_id,
             companion_id=self.companion_id,
             order_id=self.order_id,
@@ -183,7 +182,7 @@ class TestFeedbackService(unittest.TestCase):
     def test_get_feedback_by_uuid(self):
         """测试根据UUID获取反馈"""
         # 先创建反馈
-        feedback_data = FeedbackCreate(
+        feedback_data = FeedbackCreateRequest(
             user_id=self.test_user_id,
             companion_id=self.companion_id,
             order_id=self.order_id,
@@ -214,7 +213,7 @@ class TestFeedbackService(unittest.TestCase):
     def test_update_feedback(self):
         """测试更新反馈信息"""
         # 先创建反馈
-        feedback_data = FeedbackCreate(
+        feedback_data = FeedbackCreateRequest(
             user_id=self.test_user_id,
             companion_id=self.companion_id,
             order_id=self.order_id,
@@ -225,7 +224,7 @@ class TestFeedbackService(unittest.TestCase):
         feedback_uuid = create_response.get_json()['data']['uuid']
         
         # 更新反馈
-        update_data = FeedbackUpdate(
+        update_data = FeedbackUpdateRequest(
             rating=4,
             comment="服务有所改善"
         )
@@ -240,7 +239,7 @@ class TestFeedbackService(unittest.TestCase):
     def test_delete_feedback(self):
         """测试删除反馈"""
         # 先创建反馈
-        feedback_data = FeedbackCreate(
+        feedback_data = FeedbackCreateRequest(
             user_id=self.test_user_id,
             companion_id=self.companion_id,
             order_id=self.order_id,
@@ -265,7 +264,7 @@ class TestFeedbackService(unittest.TestCase):
     def test_get_all_feedbacks(self):
         """测试获取所有反馈"""
         # 创建几个反馈
-        self.feedback_service.create_feedback(FeedbackCreate(
+        self.feedback_service.create_feedback(FeedbackCreateRequest(
             user_id=self.test_user_id,
             companion_id=self.companion_id,
             order_id=self.order_id,
@@ -273,7 +272,7 @@ class TestFeedbackService(unittest.TestCase):
             comment="服务非常好"
         ))
         
-        order_data = ServiceOrderCreate(
+        order_data = ServiceOrderCreateRequest(
             customer_id=self.test_user_id,
             companion_id=self.companion_id,
             service_type_id=self.service_type_id,
@@ -284,7 +283,7 @@ class TestFeedbackService(unittest.TestCase):
         )
         order_response, _ = self.order_service.create_service_order(order_data)
         
-        self.feedback_service.create_feedback(FeedbackCreate(
+        self.feedback_service.create_feedback(FeedbackCreateRequest(
             user_id=self.test_user_id,
             companion_id=self.companion_id,
             order_id=order_response.get_json()['data']['id'],
@@ -296,8 +295,8 @@ class TestFeedbackService(unittest.TestCase):
         feedbacks = self.feedback_service.get_all_feedbacks()
         
         self.assertEqual(len(feedbacks), 2)
-        self.assertEqual({f.rating for f in feedbacks}, {4, 5})
-        self.assertTrue(all(isinstance(f, FeedbackRead) for f in feedbacks))
+        self.assertEqual({f[0].get_json()['data']['rating'] for f in feedbacks}, {4, 5})
+
 
 if __name__ == '__main__':
     unittest.main()

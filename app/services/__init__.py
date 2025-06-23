@@ -4,7 +4,7 @@ from .companion_service import CompanionService
 from .pet_service import PetService
 from .service_order_service import ServiceOrderService
 from .feedback_service import FeedbackService
-# from .alert_service import AlertService
+from .alert_service import AlertService
 from .health_metric_service import HealthMetricService
 from .location_service import LocationService
 from .certification_service import CertificationService

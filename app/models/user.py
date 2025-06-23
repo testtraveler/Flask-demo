@@ -1,11 +1,11 @@
-from sqlalchemy.dialects.mysql import BIGINT, CHAR, VARCHAR, BOOLEAN, TIMESTAMP, BINARY
+from sqlalchemy.dialects.mysql import BIGINT, CHAR, VARCHAR, BOOLEAN, TIMESTAMP, BINARY, ENUM
 from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
 from sqlalchemy.exc import DataError
 from sqlalchemy.sql import func
 from sqlalchemy import ForeignKey
 from datetime import datetime
 from uuid_extensions import uuid7
-from ..utils.validation import validate_phone_number
+from typing import Optional
 
 from . import Base
 
@@ -19,6 +19,7 @@ class User(Base):
     user_role_id: Mapped[int] = mapped_column(BIGINT(unsigned=True), ForeignKey('user_roles.id', ondelete='CASCADE'), nullable=False, comment='用户角色ID(关联user_roles.id)')
     password_hash: Mapped[str] = mapped_column(CHAR(64), nullable=False, comment='密码哈希值')
     password_salt: Mapped[str] = mapped_column(CHAR(64), nullable=False, comment='密码盐值')
+    gender: Mapped[str] = mapped_column(ENUM('male', 'female', 'secret'), default='secret', comment='性别')
     phone_number: Mapped[str] = mapped_column(VARCHAR(15), unique=True, nullable=True, comment='手机号')
     email: Mapped[str] = mapped_column(VARCHAR(100), unique=True, nullable=True, comment='邮箱')
     full_name: Mapped[str] = mapped_column(VARCHAR(100), nullable=False, comment='用户全名')
@@ -36,26 +37,21 @@ class User(Base):
     alerts = relationship('Alert', back_populates='user')
     feedbacks = relationship('Feedback', back_populates='user')
 
-    def __init__(self, user_role_id: int, phone_number: str, email: str, password_hash: str, password_salt: str, full_name: str,
+    def __init__(self, user_role_id: int, phone_number: str, email: str, password_hash: str, password_salt: str, full_name: str, gender: Optional[str] =None
                  ):
         self.user_role_id = user_role_id
         self.phone_number = phone_number
+        if gender is not None:
+            self.gender = gender
         self.email = email
         self.password_hash = password_hash
         self.password_salt = password_salt
         self.full_name = full_name
-        
-    @validates('phone_number')
-    def validate_phone_number(self, key, phone_number):
-        """使用utils/validation.py中的验证逻辑"""
-        if phone_number is not None and not validate_phone_number(phone_number):
-            raise DataError(f"Invalid phone number format: {phone_number}")
-        return phone_number
 
     def __repr__(self):
         return (f'<User {self.id} uuid={self.uuid_str}'
                 f' password_hash={self.password_hash} password_salt={self.password_salt}'
-                f' role_id={self.user_role_id} full_name={self.full_name}'
-                f' email={self.email} phone_number={self.phone_number}'
-                f' is_verified={self.is_verified} created_at={self.created_at}'
-                f' updated_at={self.updated_at}>')
+                f' gender={self.gender} role_id={self.user_role_id}'
+                f' full_name={self.full_name} email={self.email} '
+                f' phone_number={self.phone_number} is_verified={self.is_verified}'
+                f' created_at={self.created_at} updated_at={self.updated_at}>')

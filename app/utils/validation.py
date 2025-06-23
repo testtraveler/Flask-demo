@@ -5,6 +5,7 @@ from datetime import datetime
 from .response import APIResponse
 
 ALLOWED_ROLES = ['admin', 'customer', 'companion', 'family']
+ALLOWED_GENDERS = ['male', 'female', 'secret']
 ALLOWED_SERVICE_ORDER_STATUS = ['pending','matched', 'in_progress', 'unpaid', 'completed', 'cancelled', 'failed']
 ALLOWED_SEVERITIES = ['Low', 'Medium', 'High', 'Critical']
 ALLOWED_ALERT_TYPES = ['System', 'Service', 'Billing', 'Security']
@@ -12,15 +13,17 @@ ALLOWED_SERVICE_TYPES = ['日常陪伴', '医疗陪护', '家政服务', '代购
 ALLOWED_COMPANION_SKILL_PROFICIENCY_LEVELS = ['Inexperienced','Competent', 'Skilled', 'Advanced', 'Expert']
 
 
+def validate_gender(gender: str) -> bool:
+    """验证性别"""
+    return gender in ALLOWED_GENDERS
+
 def validate_phone_number(phone: str) -> bool:
     """验证手机号格式"""
     pattern = r'^1[3-9]\d{9}$'
     return re.match(pattern, phone) is not None
 
 def validate_password(password: str) -> bool:
-    """验证密码强度, 包含大小写字母和数字, 长度至少8位"""
-    if len(password) < 8:
-        return False
+    """验证密码强度, 包含大小写字母和数字"""
     if not re.search(r'[A-Z]', password):
         return False
     if not re.search(r'[a-z]', password):
@@ -82,43 +85,6 @@ def validate_service_order_status(status: str) -> bool:
 def validate_user_role(role_name: str) -> bool:
     """验证用户角色"""
     return role_name in ALLOWED_ROLES
-
-def validate_user_uniqueness(db_session, phone_number: Optional[str], email: Optional[str], exclude_user_id: Optional[int] = None) -> bool:
-    """验证用户手机号或邮箱是否唯一
-    
-    Args:
-        db_session: 数据库会话
-        phone_number: 要验证的手机号(可为None)
-        email: 要验证的邮箱(可为None)
-        exclude_user_id: 要排除的用户ID(用于更新操作)
-    
-    Returns:
-        bool: True表示唯一(无冲突), False表示有冲突
-    """
-    from app.models.user import User
-    
-    # 如果两者都为None，则视为唯一
-    if phone_number is None and email is None:
-        return True
-        
-    query = db_session.query(User)
-    
-    if exclude_user_id is not None:
-        query = query.filter(User.id != exclude_user_id)
-    
-    # 检查手机号是否已存在
-    if phone_number is not None:
-        existing = query.filter(User.phone_number == phone_number).first()
-        if existing:
-            return False
-    
-    # 检查邮箱是否已存在
-    if email is not None:
-        existing = query.filter(User.email == email).first()
-        if existing:
-            return False
-            
-    return True
 
 def validate_service_type(service_type: str) -> bool:
     """验证服务类型"""

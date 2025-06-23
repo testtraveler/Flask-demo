@@ -7,14 +7,12 @@ from app.services.user_service import UserService
 from app.services.user_role_service import UserRoleService
 from app.services.certification_service import CertificationService
 from app.schemas.companion_schema import (
-    CompanionCreate,
-    CompanionUpdate, 
-    CompanionRead,
-    CompanionResponse
+    CompanionCreateRequest,
+    CompanionUpdateRequest, 
 )
-from app.schemas.user_schema import UserCreate
-from app.schemas.user_role_schema import UserRoleCreate
-from app.schemas.certification_schema import CertificationCreate
+from app.schemas.user_schema import UserCreateRequest
+from app.schemas.user_role_schema import UserRoleCreateRequest
+from app.schemas.certification_schema import CertificationCreateRequest
 
 class TestCompanionService(unittest.TestCase):
     @classmethod
@@ -39,25 +37,22 @@ class TestCompanionService(unittest.TestCase):
         # 删除所有陪伴者
         companions = self.companion_service.get_all_companions()
         for comp in companions:
-            self.companion_service.delete_companion(comp.uuid)
+            self.companion_service.delete_companion(comp[0].get_json()['data']['uuid'])
         
         # 删除所有测试用户
         users = self.user_service.get_all_users()
         for user in users:
-            if user.email.endswith('@test.com'):
-                self.user_service.delete_user(user.uuid)
+            self.user_service.delete_user(user[0].get_json()['data']['uuid'])
         
         # 删除所有测试角色
         roles = self.role_service.get_all_roles()
         for role in roles:
-            if role.role_name == "admin":
-                self.role_service.delete_role(role.uuid)
+            self.role_service.delete_role(role[0].get_json()['data']['uuid'])
         
         # 删除所有测试证书
         certs = self.cert_service.get_all_certifications()
         for cert in certs:
-            if cert.name == "测试证书":
-                self.cert_service.delete_certification(cert.uuid)
+            self.cert_service.delete_certification(cert[0].get_json()['data']['uuid'])
 
     def setUp(self):
         """为每个测试创建新会话和服务实例"""
@@ -69,12 +64,12 @@ class TestCompanionService(unittest.TestCase):
         self.cleanup_test_data()
 
         # 创建测试角色
-        role_data = UserRoleCreate.model_validate({"role_name": "admin"})
+        role_data = UserRoleCreateRequest.model_validate({"role_name": "admin"})
         role_response, _ = self.role_service.create_role(role_data)
         self.test_role_id = role_response.get_json()['data']['id']
 
         # 创建测试用户
-        user_data = UserCreate.model_validate({
+        user_data = UserCreateRequest.model_validate({
             "user_role_id": self.test_role_id,
             "phone_number": "13800000001",
             "email": "test1@test.com",
@@ -85,7 +80,7 @@ class TestCompanionService(unittest.TestCase):
         self.test_user_id = user_response.get_json()['data']['id']
 
         # 创建测试证书
-        cert_data = CertificationCreate.model_validate({
+        cert_data = CertificationCreateRequest.model_validate({
             "name": "测试证书",
             "description": "测试用证书"
         })
@@ -99,23 +94,22 @@ class TestCompanionService(unittest.TestCase):
 
     def test_create_companion_success(self):
         """测试成功创建陪伴者"""
-        comp_data = CompanionCreate.model_validate({
+        comp_data = CompanionCreateRequest.model_validate({
             "user_id": self.test_user_id,
             "certification_id": self.test_cert_id
         })
         response, status_code = self.companion_service.create_companion(comp_data)
         response_dict = response.get_json()
-        response_obj = CompanionResponse.model_validate(response_dict)
         
         self.assertEqual(status_code, 201)
-        self.assertTrue(response_obj.success)
-        self.assertEqual(response_obj.message, "陪伴者创建成功")
-        self.assertIn('uuid', response_obj.data)
+        self.assertTrue(response_dict['success'])
+        self.assertEqual(response_dict['message'], "陪伴者创建成功")
+        self.assertIn('uuid', response_dict['data'])
 
     def test_create_duplicate_companion(self):
         """测试创建重复陪伴者"""
         # 先创建陪伴者
-        comp_data = CompanionCreate.model_validate({
+        comp_data = CompanionCreateRequest.model_validate({
             "user_id": self.test_user_id,
             "certification_id": self.test_cert_id
         })
@@ -132,7 +126,7 @@ class TestCompanionService(unittest.TestCase):
     def test_get_companion_by_uuid(self):
         """测试根据UUID获取陪伴者"""
         # 先创建陪伴者
-        comp_data = CompanionCreate.model_validate({
+        comp_data = CompanionCreateRequest.model_validate({
             "user_id": self.test_user_id,
             "certification_id": self.test_cert_id
         })
@@ -151,7 +145,7 @@ class TestCompanionService(unittest.TestCase):
         """测试获取所有陪伴者列表"""
         # 创建多个陪伴者
         for i in range(3):
-            user_data = UserCreate.model_validate({
+            user_data = UserCreateRequest.model_validate({
                 "user_role_id": self.test_role_id,
                 "phone_number": f"1380000000{i+2}",
                 "email": f"test{i+2}@test.com",
@@ -161,14 +155,14 @@ class TestCompanionService(unittest.TestCase):
             user_response, _ = self.user_service.create_user(user_data)
             user_id = user_response.get_json()['data']['id']
             
-            cert_data = CertificationCreate.model_validate({
+            cert_data = CertificationCreateRequest.model_validate({
                 "name": f"测试证书{i+2}",
                 "description": f"测试用证书{i+2}"
             })
             cert_response, _ = self.cert_service.create_certification(cert_data)
             cert_id = cert_response.get_json()['data']['id']
             
-            comp_data = CompanionCreate.model_validate({
+            comp_data = CompanionCreateRequest.model_validate({
                 "user_id": user_id,
                 "certification_id": cert_id
             })
@@ -177,7 +171,6 @@ class TestCompanionService(unittest.TestCase):
         # 获取所有陪伴者
         companions = self.companion_service.get_all_companions()
         self.assertEqual(len(companions), 3)
-        self.assertTrue(all(isinstance(c, CompanionRead) for c in companions))
 
     def test_get_nonexistent_companion(self):
         """测试获取不存在的陪伴者"""
@@ -186,12 +179,12 @@ class TestCompanionService(unittest.TestCase):
         
         self.assertEqual(status_code, 404)
         self.assertFalse(response_dict['success'])
-        self.assertEqual(response_dict['message'], "未找到该陪伴者")
+        self.assertEqual(response_dict['message'], "未找到该陪伴者, 请检查UUID是否正确")
 
     def test_update_companion(self):
         """测试更新陪伴者"""
         # 先创建陪伴者
-        comp_data = CompanionCreate.model_validate({
+        comp_data = CompanionCreateRequest.model_validate({
             "user_id": self.test_user_id,
             "certification_id": self.test_cert_id
         })
@@ -199,7 +192,7 @@ class TestCompanionService(unittest.TestCase):
         companion_uuid = create_response.get_json()['data']['uuid']
         
         # 更新陪伴者
-        update_data = CompanionUpdate.model_validate({
+        update_data = CompanionUpdateRequest.model_validate({
             "certification_id": self.test_cert_id
         })
         response, status_code = self.companion_service.update_companion(companion_uuid, update_data)
@@ -212,7 +205,7 @@ class TestCompanionService(unittest.TestCase):
     def test_delete_companion(self):
         """测试删除陪伴者"""
         # 先创建陪伴者
-        comp_data = CompanionCreate.model_validate({
+        comp_data = CompanionCreateRequest.model_validate({
             "user_id": self.test_user_id,
             "certification_id": self.test_cert_id
         })
@@ -234,7 +227,7 @@ class TestCompanionService(unittest.TestCase):
     def test_update_companion_stats(self):
         """测试更新陪伴者统计数据"""
         # 先创建陪伴者
-        comp_data = CompanionCreate.model_validate({
+        comp_data = CompanionCreateRequest.model_validate({
             "user_id": self.test_user_id,
             "certification_id": self.test_cert_id
         })

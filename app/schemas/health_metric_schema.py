@@ -1,8 +1,13 @@
 """使用 Pydantic V2 定义健康指标模式"""
 from datetime import datetime
-from pydantic import BaseModel, Field, field_validator, ConfigDict
+from pydantic import BaseModel, Field, ConfigDict, field_validator
 from typing import Optional
-from ..utils.validation import validate_heart_rate, validate_systolic_pressure, validate_diastolic_pressure
+from uuid import UUID
+from ..utils.validation import (
+    validate_heart_rate,
+    validate_systolic_pressure,
+    validate_diastolic_pressure
+)
 
 class HealthMetricBase(BaseModel):
     """健康指标基础模式"""
@@ -55,26 +60,24 @@ class HealthMetricBase(BaseModel):
         default=False,
         description="是否检测到跌倒"
     )
-    recorded_at: Optional[datetime] = Field(
-        None,
-        description="记录时间(自动生成)",
-        exclude=True
-    )
 
     @field_validator('heart_rate')
     def validate_hr(cls, v):
+        """验证心率值是否有效"""
         if not validate_heart_rate(v):
             raise ValueError('心率必须在30-200之间')
         return v
     
     @field_validator('systolic_pressure')
     def validate_sp(cls, v):
+        """验证收缩压值是否有效"""
         if not validate_systolic_pressure(v):
             raise ValueError('收缩压必须在70-250之间')
         return v
 
     @field_validator('diastolic_pressure')
     def validate_dp(cls, v):
+        """验证舒张压值是否有效"""
         if not validate_diastolic_pressure(v):
             raise ValueError('舒张压必须在40-150之间')
         return v
@@ -90,13 +93,12 @@ class HealthMetricBase(BaseModel):
                 "heart_rate": 72,
                 "systolic_pressure": 120,
                 "diastolic_pressure": 80,
-                "fall_detected": False,
-                "recorded_at": "2023-01-01T00:00:00"
+                "fall_detected": False
             }
         }
     )
 
-class HealthMetricCreate(BaseModel):
+class HealthMetricCreateRequest(BaseModel):
     """创建健康指标请求模式"""
     user_id: int = Field(
         ...,
@@ -136,6 +138,21 @@ class HealthMetricCreate(BaseModel):
         description="是否检测到跌倒"
     )
 
+    @field_validator('heart_rate')
+    def validate_hr(cls, v):
+        """验证心率值"""
+        return HealthMetricBase.validate_hr(v)
+    
+    @field_validator('systolic_pressure')
+    def validate_sp(cls, v):
+        """验证收缩压值"""
+        return HealthMetricBase.validate_sp(v)
+
+    @field_validator('diastolic_pressure')
+    def validate_dp(cls, v):
+        """验证舒张压值"""
+        return HealthMetricBase.validate_dp(v)
+
     model_config = ConfigDict(
         from_attributes=True,
         json_schema_extra={
@@ -150,36 +167,7 @@ class HealthMetricCreate(BaseModel):
         }
     )
 
-class HealthMetricRead(HealthMetricBase):
-    """读取健康指标响应模式"""
-    id: int = Field(..., description="健康指标ID", examples=[1])
-    uuid: bytes | str = Field(..., description="健康指标UUID", examples=["123e4567-e89b-12d3-a456-426614174000"])
-
-    @field_validator('uuid', mode='before')
-    def convert_uuid_to_bytes(cls, v):
-        """确保UUID最终存储为bytes类型"""
-        from uuid import UUID
-        if isinstance(v, str):
-            return UUID(v).bytes
-        return v
-
-    model_config = ConfigDict(
-        json_schema_extra={
-            "example": {
-                "id": 1,
-                "uuid": "123e4567-e89b-12d3-a456-426614174000",
-                "user_id": 1,
-                "device_id": 1,
-                "heart_rate": 72,
-                "systolic_pressure": 120,
-                "diastolic_pressure": 80,
-                "fall_detected": False,
-                "recorded_at": "2023-01-01T00:00:00"
-            }
-        }
-    )
-
-class HealthMetricUpdate(BaseModel):
+class HealthMetricUpdateRequest(BaseModel):
     """更新健康指标请求模式"""
     heart_rate: Optional[int] = Field(
         None,
@@ -207,10 +195,32 @@ class HealthMetricUpdate(BaseModel):
         description="更新跌倒检测状态"
     )
 
+    @field_validator('heart_rate')
+    def validate_hr(cls, v):
+        """验证心率值"""
+        if v is not None:
+            return HealthMetricBase.validate_hr(v)
+        return v
+    
+    @field_validator('systolic_pressure')
+    def validate_sp(cls, v):
+        """验证收缩压值"""
+        if v is not None:
+            return HealthMetricBase.validate_sp(v)
+        return v
+
+    @field_validator('diastolic_pressure')
+    def validate_dp(cls, v):
+        """验证舒张压值"""
+        if v is not None:
+            return HealthMetricBase.validate_dp(v)
+        return v
+
     model_config = ConfigDict(
         from_attributes=True,
         json_schema_extra={
             "example": {
+                "uuid": "123e4567-e89b-12d3-a456-426614174000",
                 "heart_rate": 75,
                 "systolic_pressure": 125,
                 "diastolic_pressure": 85,
@@ -219,71 +229,39 @@ class HealthMetricUpdate(BaseModel):
         }
     )
 
-class HealthMetricDelete(BaseModel):
-    """删除健康指标请求模式"""
-    metric_id: int = Field(
-        ...,
-        gt=0,
-        description="要删除的健康指标ID",
-        examples=[1]
-    )
+class HealthMetricResponse(HealthMetricBase):
+    """健康指标响应模式"""
+    id: int = Field(..., description="健康指标ID", examples=[1])
+    uuid: bytes | str = Field(..., description="健康指标UUID", examples=["123e4567-e89b-12d3-a456-426614174000"])
+    
+    @field_validator('uuid', mode='before')
+    def convert_uuid_to_str(cls, v):
+        """确保UUID最终为字符串类型"""
+        if isinstance(v, bytes):
+            return str(UUID(bytes=v))
+        return v
     
     model_config = ConfigDict(
         from_attributes=True,
         json_schema_extra={
             "example": {
-                "metric_id": 1
+                "id": 1,
+                "uuid": "123e4567-e89b-12d3-a456-426614174000",
+                "user_id": 1,
+                "device_id": 1,
+                "heart_rate": 72,
+                "systolic_pressure": 120,
+                "diastolic_pressure": 80,
+                "fall_detected": False
             }
         }
     )
 
-class HealthMetricResponse(BaseModel):
-    """健康指标操作响应模式"""
-    success: bool = Field(
-        ...,
-        description="操作是否成功"
-    )
-    message: str = Field(
-        ...,
-        description="操作结果消息",
-        examples=["操作成功"]
-    )
-    data: Optional[dict] = Field(
-        None,
-        description="返回的数据"
-    )
-    uuid: Optional[str] = Field(
-        None,
-        description="健康指标UUID字符串",
-        examples=["123e4567-e89b-12d3-a456-426614174000"]
-    )
-    timestamp: datetime = Field(
-        default_factory=datetime.now,
-        description="响应时间戳"
-    )
-    
-    model_config = ConfigDict(
-        from_attributes=True,
-        json_schema_extra={
-            "example": {
-                "success": True,
-                "message": "健康指标创建成功",
-                "data": {
-                    "id": 1,
-                    "user_id": 1,
-                    "heart_rate": 72
-                },
-                "uuid": "123e4567-e89b-12d3-a456-426614174000",
-                "timestamp": "2023-01-01T00:00:00"
-            }
-        }
-    )
+
 
 __all__ = [
     'HealthMetricBase',
-    'HealthMetricCreate',
-    'HealthMetricRead', 
-    'HealthMetricUpdate',
-    'HealthMetricDelete',
-    'HealthMetricResponse'
+    'HealthMetricCreateRequest',
+    'HealthMetricUpdateRequest',
+    'HealthMetricResponse',
 ]

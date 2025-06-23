@@ -8,14 +8,12 @@ from app.services.user_service import UserService
 from app.services.user_role_service import UserRoleService
 from app.services.device_registry_service import DeviceRegistryService
 from app.schemas.health_metric_schema import (
-    HealthMetricCreate,
-    HealthMetricUpdate, 
-    HealthMetricRead,
-    HealthMetricResponse
+    HealthMetricCreateRequest,
+    HealthMetricUpdateRequest, 
 )
-from app.schemas.user_schema import UserCreate
-from app.schemas.user_role_schema import UserRoleCreate
-from app.schemas.device_registry_schema import DeviceRegistryCreate
+from app.schemas.user_schema import UserCreateRequest
+from app.schemas.user_role_schema import UserRoleCreateRequest
+from app.schemas.device_registry_schema import DeviceRegistryCreateRequest
 
 class TestHealthMetricService(unittest.TestCase):
     @classmethod
@@ -40,22 +38,22 @@ class TestHealthMetricService(unittest.TestCase):
         # 删除所有健康指标记录
         metrics = self.health_service.get_all_health_metrics()
         for metric in metrics:
-            self.health_service.delete_health_metric(metric.uuid)
+            self.health_service.delete_health_metric(metric[0].get_json()['data']['uuid'])
         
         # 删除所有测试设备
         devices = self.device_service.get_all_devices()
         for device in devices:
-            self.device_service.delete_device(device.uuid)
+            self.device_service.delete_device(device[0].get_json()['data']['uuid'])
             
         # 删除所有测试用户
         users = self.user_service.get_all_users()
         for user in users:
-            self.user_service.delete_user(user.uuid)
+            self.user_service.delete_user(user[0].get_json()['data']['uuid'])
             
         # 删除所有测试角色
         roles = self.role_service.get_all_roles()
         for role in roles:
-            self.role_service.delete_role(role.uuid)
+            self.role_service.delete_role(role[0].get_json()['data']['uuid'])
 
     def setUp(self):
         """为每个测试创建新会话和服务实例"""
@@ -67,12 +65,12 @@ class TestHealthMetricService(unittest.TestCase):
         self.cleanup_test_data()
 
         # 创建测试角色
-        role_data = UserRoleCreate(role_name="admin")
+        role_data = UserRoleCreateRequest(role_name="admin")
         role_response, _ = self.role_service.create_role(role_data)
         self.test_role_id = role_response.get_json()['data']['id']
 
         # 创建测试用户
-        user_data = UserCreate(
+        user_data = UserCreateRequest(
             user_role_id=self.test_role_id,
             password="Test@1234",
             full_name="测试用户",
@@ -83,10 +81,10 @@ class TestHealthMetricService(unittest.TestCase):
         self.test_user_id = user_response.get_json()['data']['id']
 
         # 创建测试设备
-        device_data = DeviceRegistryCreate(
+        device_data = DeviceRegistryCreateRequest(
             user_id=self.test_user_id,
             device_name="测试设备",
-            device_type="watch",
+            device_type="smart_watch",
             mac_address="00:1A:2B:3C:4D:5E"
         )
         device_response, _ = self.device_service.create_device(device_data)
@@ -99,7 +97,7 @@ class TestHealthMetricService(unittest.TestCase):
 
     def test_create_health_metric_success(self):
         """测试成功创建健康指标记录"""
-        metric_data = HealthMetricCreate(
+        metric_data = HealthMetricCreateRequest(
             user_id=self.test_user_id,
             device_id=self.test_device_id,
             heart_rate=72,
@@ -121,7 +119,7 @@ class TestHealthMetricService(unittest.TestCase):
     def test_get_health_metric_by_uuid(self):
         """测试根据UUID获取健康指标记录"""
         # 先创建健康指标记录
-        metric_data = HealthMetricCreate(
+        metric_data = HealthMetricCreateRequest(
             user_id=self.test_user_id,
             device_id=self.test_device_id,
             heart_rate=72,
@@ -153,7 +151,7 @@ class TestHealthMetricService(unittest.TestCase):
     def test_update_health_metric(self):
         """测试更新健康指标记录"""
         # 先创建健康指标记录
-        metric_data = HealthMetricCreate(
+        metric_data = HealthMetricCreateRequest(
             user_id=self.test_user_id,
             device_id=self.test_device_id,
             heart_rate=72,
@@ -165,7 +163,7 @@ class TestHealthMetricService(unittest.TestCase):
         metric_uuid = create_response.get_json()['data']['uuid']
         
         # 更新健康指标记录
-        update_data = HealthMetricUpdate(
+        update_data = HealthMetricUpdateRequest(
             heart_rate=75,
             systolic_pressure=125,
             diastolic_pressure=85,
@@ -183,7 +181,7 @@ class TestHealthMetricService(unittest.TestCase):
     def test_delete_health_metric(self):
         """测试删除健康指标记录"""
         # 先创建健康指标记录
-        metric_data = HealthMetricCreate(
+        metric_data = HealthMetricCreateRequest(
             user_id=self.test_user_id,
             device_id=self.test_device_id,
             heart_rate=72,
@@ -209,7 +207,7 @@ class TestHealthMetricService(unittest.TestCase):
     def test_get_all_health_metrics(self):
         """测试获取所有健康指标记录"""
         # 创建几个健康指标记录
-        self.health_service.create_health_metric(HealthMetricCreate(
+        self.health_service.create_health_metric(HealthMetricCreateRequest(
             user_id=self.test_user_id,
             device_id=self.test_device_id,
             heart_rate=72,
@@ -217,7 +215,7 @@ class TestHealthMetricService(unittest.TestCase):
             diastolic_pressure=80,
             fall_detected=False
         ))
-        self.health_service.create_health_metric(HealthMetricCreate(
+        self.health_service.create_health_metric(HealthMetricCreateRequest(
             user_id=self.test_user_id,
             device_id=self.test_device_id,
             heart_rate=75,
@@ -230,8 +228,7 @@ class TestHealthMetricService(unittest.TestCase):
         metrics = self.health_service.get_all_health_metrics()
         
         self.assertEqual(len(metrics), 2)
-        self.assertEqual({m.heart_rate for m in metrics}, {72, 75})
-        self.assertTrue(all(isinstance(m, HealthMetricRead) for m in metrics))
+        self.assertEqual({m[0].get_json()['data']['heart_rate'] for m in metrics}, {72, 75})
 
 if __name__ == '__main__':
     unittest.main()

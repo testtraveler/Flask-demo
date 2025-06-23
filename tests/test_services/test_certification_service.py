@@ -4,10 +4,8 @@ from app import create_app
 from app.db import init_db, get_db_session, drop_db
 from app.services.certification_service import CertificationService
 from app.schemas.certification_schema import (
-    CertificationCreate,
-    CertificationUpdate, 
-    CertificationRead,
-    CertificationResponse
+    CertificationCreateRequest,
+    CertificationUpdateRequest, 
 )
 
 class TestCertificationService(unittest.TestCase):
@@ -32,7 +30,7 @@ class TestCertificationService(unittest.TestCase):
         """删除所有认证"""
         certs = self.service.get_all_certifications()
         for cert in certs:
-            self.service.delete_certification(cert.uuid)
+            self.service.delete_certification(cert[0].get_json()['data']['uuid'])
 
     def setUp(self):
         """为每个测试创建新会话和服务实例"""
@@ -47,23 +45,22 @@ class TestCertificationService(unittest.TestCase):
 
     def test_create_certification_success(self):
         """测试成功创建认证"""
-        cert_data = CertificationCreate.model_validate({
+        cert_data = CertificationCreateRequest.model_validate({
             "name": "护理认证",
             "description": "基础护理技能认证"
         })
         response, status_code = self.service.create_certification(cert_data)
         response_dict = response.get_json()
-        response_obj = CertificationResponse.model_validate(response_dict)
         
         self.assertEqual(status_code, 201)
-        self.assertTrue(response_obj.success)
-        self.assertEqual(response_obj.message, "认证创建成功")
-        self.assertEqual(response_obj.data['name'], "护理认证")
+        self.assertTrue(response_dict['success'])
+        self.assertEqual(response_dict['message'], "证书创建成功")
+        self.assertEqual(response_dict['data']['name'], "护理认证")
         
     def test_get_certification_by_uuid(self):
         """测试根据UUID获取认证"""
         # 先创建认证
-        cert_data = CertificationCreate.model_validate({
+        cert_data = CertificationCreateRequest.model_validate({
             "name": "医疗认证",
             "description": "医疗护理认证"
         })
@@ -89,7 +86,7 @@ class TestCertificationService(unittest.TestCase):
     def test_update_certification(self):
         """测试更新认证"""
         # 先创建认证
-        cert_data = CertificationCreate.model_validate({
+        cert_data = CertificationCreateRequest.model_validate({
             "name": "旧认证",
             "description": "旧描述"
         })
@@ -97,7 +94,7 @@ class TestCertificationService(unittest.TestCase):
         cert_uuid = create_response.get_json()['data']['uuid']
         
         # 更新认证
-        update_data = CertificationUpdate.model_validate({
+        update_data = CertificationUpdateRequest.model_validate({
             "name": "新认证",
             "description": "新描述"
         })
@@ -111,7 +108,7 @@ class TestCertificationService(unittest.TestCase):
     def test_delete_certification(self):
         """测试删除认证"""
         # 先创建认证
-        cert_data = CertificationCreate.model_validate({
+        cert_data = CertificationCreateRequest.model_validate({
             "name": "待删除认证",
             "description": "将被删除"
         })
@@ -132,11 +129,11 @@ class TestCertificationService(unittest.TestCase):
     def test_get_all_certifications(self):
         """测试获取所有认证"""
         # 创建几个认证
-        self.service.create_certification(CertificationCreate.model_validate({
+        self.service.create_certification(CertificationCreateRequest.model_validate({
             "name": "认证1",
             "description": "描述1"
         }))
-        self.service.create_certification(CertificationCreate.model_validate({
+        self.service.create_certification(CertificationCreateRequest.model_validate({
             "name": "认证2", 
             "description": "描述2"
         }))
@@ -145,7 +142,7 @@ class TestCertificationService(unittest.TestCase):
         certs = self.service.get_all_certifications()
         
         self.assertEqual(len(certs), 2)
-        self.assertEqual({c.name for c in certs}, {"认证1", "认证2"})
+        self.assertEqual({c[0].get_json()['data']['name'] for c in certs}, {"认证1", "认证2"})
 
 if __name__ == '__main__':
     unittest.main()

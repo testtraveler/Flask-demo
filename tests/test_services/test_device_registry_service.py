@@ -7,13 +7,11 @@ from app.services.device_registry_service import DeviceRegistryService
 from app.services.user_service import UserService
 from app.services.user_role_service import UserRoleService
 from app.schemas.device_registry_schema import (
-    DeviceRegistryCreate,
-    DeviceRegistryUpdate, 
-    DeviceRegistryRead,
-    DeviceRegistryResponse
+    DeviceRegistryCreateRequest,
+    DeviceRegistryUpdateRequest, 
 )
-from app.schemas.user_schema import UserCreate
-from app.schemas.user_role_schema import UserRoleCreate
+from app.schemas.user_schema import UserCreateRequest
+from app.schemas.user_role_schema import UserRoleCreateRequest
 
 class TestDeviceRegistryService(unittest.TestCase):
     @classmethod
@@ -22,7 +20,7 @@ class TestDeviceRegistryService(unittest.TestCase):
         cls.app = create_app('testing')
         cls.app_context = cls.app.app_context()
         cls.app_context.push()
-        
+        drop_db(cls.app)
         init_db(cls.app)
         cls.db_session = get_db_session()
 
@@ -38,16 +36,16 @@ class TestDeviceRegistryService(unittest.TestCase):
         # 删除所有设备
         devices = self.device_service.get_all_devices()
         for device in devices:
-            self.device_service.delete_device(device.uuid)
+            self.device_service.delete_device(device[0].get_json()['data']['uuid'])
         
         # 删除所有测试用户
         users = self.user_service.get_all_users()
         for user in users:
-            self.user_service.delete_user(user.uuid)
+            self.user_service.delete_user(user[0].get_json()['data']['uuid'])
             
         roles = self.role_service.get_all_roles()
         for role in roles:
-            self.role_service.delete_role(role.uuid)
+            self.role_service.delete_role(role[0].get_json()['data']['uuid'])
 
     def setUp(self):
         """为每个测试创建新会话和服务实例"""
@@ -58,12 +56,13 @@ class TestDeviceRegistryService(unittest.TestCase):
         self.cleanup_test_data()
 
         # 创建测试角色
-        role_data = UserRoleCreate(role_name="admin")
+        role_data = UserRoleCreateRequest(role_name="admin")
         role_response, _ = self.role_service.create_role(role_data)
+        
         self.test_role_id = role_response.get_json()['data']['id']
 
         # 创建测试用户
-        user_data = UserCreate(
+        user_data = UserCreateRequest(
             user_role_id=self.test_role_id,
             password="Test@1234",
             full_name="测试用户",
@@ -80,7 +79,7 @@ class TestDeviceRegistryService(unittest.TestCase):
 
     def test_create_device_success(self):
         """测试成功创建设备"""
-        device_data = DeviceRegistryCreate(
+        device_data = DeviceRegistryCreateRequest(
             user_id=self.test_user_id,
             device_type="smart_watch",
             mac_address="00:1A:2B:3C:4D:5E"
@@ -98,7 +97,7 @@ class TestDeviceRegistryService(unittest.TestCase):
     def test_get_device_by_uuid(self):
         """测试根据UUID获取设备"""
         # 先创建设备
-        device_data = DeviceRegistryCreate(
+        device_data = DeviceRegistryCreateRequest(
             user_id=self.test_user_id,
             device_type="smart_watch",
             mac_address="00:1A:2B:3C:4D:5E"
@@ -127,7 +126,7 @@ class TestDeviceRegistryService(unittest.TestCase):
     def test_update_device(self):
         """测试更新设备信息"""
         # 先创建设备
-        device_data = DeviceRegistryCreate(
+        device_data = DeviceRegistryCreateRequest(
             user_id=self.test_user_id,
             device_type="smart_watch",
             mac_address="00:1A:2B:3C:4D:5E"
@@ -136,7 +135,7 @@ class TestDeviceRegistryService(unittest.TestCase):
         device_uuid = create_response.get_json()['data']['uuid']
         
         # 更新设备
-        update_data = DeviceRegistryUpdate(
+        update_data = DeviceRegistryUpdateRequest(
             device_type="health_monitor",
             is_active=False
         )
@@ -151,7 +150,7 @@ class TestDeviceRegistryService(unittest.TestCase):
     def test_delete_device(self):
         """测试删除设备"""
         # 先创建设备
-        device_data = DeviceRegistryCreate(
+        device_data = DeviceRegistryCreateRequest(
             user_id=self.test_user_id,
             device_type="smart_watch",
             mac_address="00:1A:2B:3C:4D:5E"
@@ -174,13 +173,13 @@ class TestDeviceRegistryService(unittest.TestCase):
     def test_get_all_devices(self):
         """测试获取所有设备"""
         # 创建几个设备
-        self.device_service.create_device(DeviceRegistryCreate(
+        self.device_service.create_device(DeviceRegistryCreateRequest(
             user_id=self.test_user_id,
             device_type="smart_watch",
             mac_address="00:1A:2B:3C:4D:5E"
         ))
         
-        user_data = UserCreate(
+        user_data = UserCreateRequest(
             user_role_id=self.test_role_id,
             password="Test@1234",
             full_name="测试用户2",
@@ -189,7 +188,7 @@ class TestDeviceRegistryService(unittest.TestCase):
         )
         user_response, _ = self.user_service.create_user(user_data)
         
-        self.device_service.create_device(DeviceRegistryCreate(
+        self.device_service.create_device(DeviceRegistryCreateRequest(
             user_id=user_response.get_json()['data']['id'],
             device_type="health_monitor",
             mac_address="00:1A:2B:3C:4D:5F"
@@ -199,8 +198,7 @@ class TestDeviceRegistryService(unittest.TestCase):
         devices = self.device_service.get_all_devices()
         
         self.assertEqual(len(devices), 2)
-        self.assertEqual({d.device_type for d in devices}, {"smart_watch", "health_monitor"})
-        self.assertTrue(all(isinstance(d, DeviceRegistryRead) for d in devices))
+        self.assertEqual({d[0].get_json()['data']['device_type'] for d in devices}, {"smart_watch", "health_monitor"})
 
 if __name__ == '__main__':
     unittest.main()

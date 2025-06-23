@@ -1,7 +1,8 @@
 import unittest
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
+from uuid_extensions import uuid7
 from app import create_app
-from app.db import init_db, drop_db, get_db_session
+from app.db import get_db_session, init_db, drop_db
 from app.models.alert import Alert
 from app.models.user import User
 from app.models.service_order import ServiceOrder
@@ -12,6 +13,7 @@ from app.models.companion import Companion
 from app.models.certification import Certification
 from sqlalchemy import delete, inspect, select
 
+
 class TestAlert(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -21,39 +23,66 @@ class TestAlert(unittest.TestCase):
         cls.app_context.push()
         init_db(cls.app)
         cls.session = get_db_session()
-
-        # 预先创建必要的测试数据
-        cls._create_prerequisite_data()
+        cls._create_shared_data()
 
     @classmethod
-    def _create_prerequisite_data(cls):
-        """创建测试所需的基础数据"""
-        # 创建用户角色
-        cls.customer_role = UserRole(role_name='customer')
-        cls.companion_role = UserRole(role_name='companion')
-        cls.session.add_all([cls.customer_role, cls.companion_role])
-        cls.session.commit()
+    def _create_shared_data(cls):
+        """创建所有测试共享的基础数据（仅创建一次）"""
+        # 创建用户角色（如果不存在）
+        customer_role = cls.session.scalars(
+            select(UserRole).where(UserRole.role_name == 'customer')
+        ).first()
+        companion_role = cls.session.scalars(
+            select(UserRole).where(UserRole.role_name == 'companion')
+        ).first()
 
-        # 创建认证
-        cls.certification = Certification(
-            name='基础认证',
-            description='基础陪伴服务认证'
-        )
-        cls.session.add(cls.certification)
-        cls.session.commit()
+        if not customer_role:
+            customer_role = UserRole(role_name='customer')
+            cls.session.add(customer_role)
+            cls.session.commit()
+        cls.customer_role_id = customer_role.id
 
-        # 创建服务类型
-        cls.service_type = ServiceType(
-            name='陪伴服务',
-            description='基础陪伴服务'
-        )
-        cls.session.add(cls.service_type)
-        cls.session.commit()
+        if not companion_role:
+            companion_role = UserRole(role_name='companion')
+            cls.session.add(companion_role)
+            cls.session.commit()
+        cls.companion_role_id = companion_role.id
 
-        # 创建订单状态
-        cls.order_status = OrderStatus(status='pending')
-        cls.session.add(cls.order_status)
-        cls.session.commit()
+        # 创建认证（如果不存在）
+        certification = cls.session.scalars(
+            select(Certification).where(Certification.name == '基础认证')
+        ).first()
+        if not certification:
+            certification = Certification(
+                name='基础认证',
+                description='基础陪伴服务认证'
+            )
+            cls.session.add(certification)
+            cls.session.commit()
+        cls.certification_id = certification.id
+
+        # 创建服务类型（如果不存在）
+        service_type = cls.session.scalars(
+            select(ServiceType).where(ServiceType.name == '陪伴服务')
+        ).first()
+        if not service_type:
+            service_type = ServiceType(
+                name='陪伴服务',
+                description='基础陪伴服务'
+            )
+            cls.session.add(service_type)
+            cls.session.commit()
+        cls.service_type_id = service_type.id
+
+        # 创建订单状态（如果不存在）
+        order_status = cls.session.scalars(
+            select(OrderStatus).where(OrderStatus.status == 'pending')
+        ).first()
+        if not order_status:
+            order_status = OrderStatus(status='pending')
+            cls.session.add(order_status)
+            cls.session.commit()
+        cls.order_status_id = order_status.id
 
     @classmethod
     def tearDownClass(cls):
@@ -63,28 +92,29 @@ class TestAlert(unittest.TestCase):
         cls.app_context.pop()
 
     def setUp(self):
-        """为每个测试创建新会话并清理数据"""
+        """为每个测试创建新会话并初始化数据"""
         self.session = get_db_session()
-        # 重新查询角色以确保它们绑定到当前会话
-        self.customer_role = self.session.get(UserRole, self.customer_role.id)
-        self.companion_role = self.session.get(UserRole, self.companion_role.id)
         self._cleanup_test_data()
-
-    def _cleanup_test_data(self):
-        """清理测试数据"""
-        # 注意清理顺序，先清理有外键约束的表
-        tables = [Alert, ServiceOrder, Companion, User]
-        for table in tables:
-            self.session.execute(delete(table))
-        self.session.commit()
 
     def tearDown(self):
         """回滚并关闭会话"""
         self.session.rollback()
         self.session.close()
 
+    def _cleanup_test_data(self):
+        """清理测试数据（不影响基础数据）"""
+        # 清理Alert、ServiceOrder、Companion、User表
+        tables = [Alert, ServiceOrder, Companion, User]
+        for table in tables:
+            self.session.execute(delete(table))
+        self.session.commit()
+
     def _create_test_data(self):
         """创建测试所需的用户和服务订单"""
+        # 从数据库获取角色
+        customer_role = self.session.get(UserRole, self.customer_role_id)
+        companion_role = self.session.get(UserRole, self.companion_role_id)
+
         # 创建客户用户
         customer = User(
             full_name='测试客户',
@@ -92,11 +122,11 @@ class TestAlert(unittest.TestCase):
             password_hash='test_hash',
             password_salt='test_salt',
             phone_number='13800138001',
-            user_role_id=self.customer_role.id
+            user_role_id=customer_role.id
         )
         self.session.add(customer)
         self.session.commit()
-        
+
         # 创建陪伴者用户
         companion_user = User(
             full_name='测试陪伴者',
@@ -104,7 +134,7 @@ class TestAlert(unittest.TestCase):
             password_hash='test_hash',
             password_salt='test_salt',
             phone_number='13800138002',
-            user_role_id=self.companion_role.id
+            user_role_id=companion_role.id
         )
         self.session.add(companion_user)
         self.session.commit()
@@ -112,7 +142,7 @@ class TestAlert(unittest.TestCase):
         # 创建陪伴者记录
         companion = Companion(
             user_id=companion_user.id,
-            certification_id=self.certification.id
+            certification_id=self.certification_id
         )
         self.session.add(companion)
         self.session.commit()
@@ -121,9 +151,9 @@ class TestAlert(unittest.TestCase):
         service_order = ServiceOrder(
             customer_id=customer.id,
             companion_id=companion.id,
-            service_type_id=self.service_type.id,
-            order_status_id=self.order_status.id,
-            scheduled_time=datetime.now() + timedelta(days=1),
+            service_type_id=self.service_type_id,
+            order_status_id=self.order_status_id,
+            scheduled_time=datetime.now(timezone.utc) + timedelta(days=1),
             duration_minutes=60,
             address='测试地址'
         )
@@ -134,9 +164,9 @@ class TestAlert(unittest.TestCase):
 
     def test_model_attributes(self):
         """测试Alert是否具有正确的属性"""
-        attrs = ['id', 'uuid', 'user_id', 'service_order_id', 
-                'alert_type', 'message', 'severity', 
-                'triggered_at', 'resolved_at']
+        attrs = ['id', 'uuid', 'user_id', 'service_order_id',
+                 'alert_type', 'message', 'severity',
+                 'triggered_at', 'resolved_at']
         for attr in attrs:
             self.assertTrue(hasattr(Alert, attr))
 
@@ -151,13 +181,14 @@ class TestAlert(unittest.TestCase):
             message='测试告警消息',
             severity='High'
         )
-        
+
         self.session.add(alert)
         self.session.commit()
 
         retrieved = self.session.get(Alert, alert.id)
         self.assertEqual(retrieved.message, '测试告警消息')
         self.assertEqual(retrieved.severity, 'High')
+        self.assertIsNotNone(retrieved.triggered_at)
 
     def test_unique_uuid_constraint(self):
         """测试UUID的唯一性约束"""
@@ -180,8 +211,9 @@ class TestAlert(unittest.TestCase):
             message='第二个告警',
             severity='Medium'
         )
+        # 手动设置相同的UUID以触发唯一约束
         alert2.uuid = alert1.uuid
-        
+
         self.session.add(alert2)
         with self.assertRaises(Exception):
             self.session.commit()
@@ -201,12 +233,34 @@ class TestAlert(unittest.TestCase):
         self.session.add(alert)
         self.session.commit()
 
+        # 构建预期的repr字符串，确保格式完全匹配
         expected = (
-            f'<Alert id={alert.id} uuid={alert.uuid.hex} '
+            f'<Alert id={alert.id} uuid={alert.uuid_str} '
             f'user_id={alert.user_id} service_order_id={alert.service_order_id} '
-            f'alert_type=Service severity=Medium>'
+            f'alert_type=Service severity=Medium '
+            f'triggered_at={alert.triggered_at} resolved_at={alert.resolved_at} '
+            f'message="服务告警">'
         )
-        self.assertIn(expected, repr(alert))
+
+        # 获取实际的repr字符串
+        actual_repr = repr(alert)
+
+        # 执行更严格的断言，确保两个字符串完全相同
+        self.assertEqual(expected.strip(), actual_repr.strip())
+
+        # 额外检查：比较字符串的每个字符
+        if expected != actual_repr:
+            for i, (exp_char, act_char) in enumerate(zip(expected, actual_repr)):
+                if exp_char != act_char:
+                    print(f"字符不匹配在位置 {i}:")
+                    print(f"预期字符: '{exp_char}', ASCII码: {ord(exp_char)}")
+                    print(f"实际字符: '{act_char}', ASCII码: {ord(act_char)}")
+                    break
+            # 输出字符串长度
+            print(f"预期字符串长度: {len(expected)}")
+            print(f"实际字符串长度: {len(actual_repr)}")
+            self.fail("字符串不完全相同")
+
 
 if __name__ == '__main__':
     unittest.main()

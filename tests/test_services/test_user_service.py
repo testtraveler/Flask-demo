@@ -5,13 +5,11 @@ from app.db import init_db, get_db_session, drop_db
 from app.services.user_service import UserService
 from app.services.user_role_service import UserRoleService
 from app.schemas.user_schema import (
-    UserCreate, 
-    UserUpdate, 
-    UserRead, 
-    UserResponse,
-    UserPasswordReset
+    UserCreateRequest,
+    UserUpdateRequest,
+    UserPasswordResetRequest,
 )
-from app.schemas.user_role_schema import UserRoleCreate
+from app.schemas.user_role_schema import UserRoleCreateRequest
 
 class TestUserService(unittest.TestCase):
     @classmethod
@@ -24,12 +22,11 @@ class TestUserService(unittest.TestCase):
         init_db(cls.app)
         cls.db_session = get_db_session()
 
-        # 使用UserRoleService创建测试角色
+        # 创建测试角色
         role_service = UserRoleService(cls.db_session)
-        role_data = UserRoleCreate.model_validate({"role_name": "admin"})
+        role_data = UserRoleCreateRequest(role_name="admin")
         create_response, _ = role_service.create_role(role_data)
-        create_response = create_response.get_json()
-        cls.role_id = create_response['data']['id']
+        cls.role_id = create_response.get_json()['data']['id']
 
     @classmethod
     def tearDownClass(cls):
@@ -39,12 +36,11 @@ class TestUserService(unittest.TestCase):
         cls.app_context.pop()
         
     def cleanup_users(self):
-        """使用UserService删除所有用户"""
-        users = self.service.get_all_users()
-        for user in users:
-            delete_response, _ = self.service.delete_user(user.uuid)
-            delete_response = delete_response.get_json()
-            self.assertTrue(delete_response['success'])
+        """删除所有用户"""
+        responses = self.service.get_all_users()
+        for response, _ in responses:
+            user_data = response.get_json()['data']
+            self.service.delete_user(user_data['uuid'])
 
     def setUp(self):
         """为每个测试创建新会话和服务实例"""
@@ -60,162 +56,262 @@ class TestUserService(unittest.TestCase):
 
     def test_create_user_success(self):
         """测试成功创建用户"""
-        user_data = UserCreate.model_validate({
-            "user_role_id": self.role_id,
-            "password": "Test@1234",
-            "full_name": "测试用户",
-            "phone_number": "13800138000",
-            "email": "test@example.com"
-        })
+        user_data = UserCreateRequest(
+            user_role_id=self.role_id,
+            gender="male",
+            phone_number="13800138000",
+            email="test@example.com",
+            full_name="测试用户",
+            password="TestPassword123!"
+        )
         response, status_code = self.service.create_user(user_data)
-        response_dict = response.get_json()
-        response_obj = UserResponse.model_validate(response_dict)
+        response_data = response.get_json()
         
         self.assertEqual(status_code, 201)
-        self.assertTrue(response_obj.success)
-        self.assertEqual(response_obj.message, "用户创建成功")
-        self.assertEqual(response_obj.data['full_name'], "测试用户")
-        self.assertEqual(response_obj.data['phone_number'], "13800138000")
-        self.assertEqual(response_obj.data['email'], "test@example.com")
-        self.assertIsNotNone(response_obj.data['uuid'])
+        self.assertTrue(response_data['success'])
+        self.assertEqual(response_data['message'], "用户创建成功")
+        self.assertEqual(response_data['data']['full_name'], "测试用户")
+        self.assertEqual(response_data['data']['phone_number'], "13800138000")
+        self.assertEqual(response_data['data']['email'], "test@example.com")
+        self.assertIsNotNone(response_data['data']['uuid'])
+
+    def test_create_user_duplicate_phone(self):
+        """测试创建重复手机号用户"""
+        # 先创建一个用户
+        user_data = UserCreateRequest(
+            user_role_id=self.role_id,
+            gender="male",
+            phone_number="13800138000",
+            email="test1@example.com",
+            full_name="测试用户1",
+            password="TestPassword123!"
+        )
+        self.service.create_user(user_data)
+        
+        # 尝试创建重复手机号用户
+        duplicate_user = UserCreateRequest(
+            user_role_id=self.role_id,
+            gender="female",
+            phone_number="13800138000",
+            email="test2@example.com",
+            full_name="测试用户2",
+            password="TestPassword456!"
+        )
+        response, status_code = self.service.create_user(duplicate_user)
+        response_data = response.get_json()
+        
+        self.assertEqual(status_code, 409)
+        self.assertFalse(response_data['success'])
+        self.assertEqual(response_data['message'], "手机号或邮箱已被注册")
 
     def test_get_user_by_uuid_success(self):
         """测试成功获取用户"""
         # 先创建一个用户
-        user_data = UserCreate.model_validate({
-            "user_role_id": self.role_id,
-            "password": "Test@1234",
-            "full_name": "测试用户",
-            "phone_number": "13800138000"
-        })
+        user_data = UserCreateRequest(
+            user_role_id=self.role_id,
+            gender="male",
+            phone_number="13800138000",
+            email="test@example.com",
+            full_name="测试用户",
+            password="TestPassword123!"
+        )
         create_response, _ = self.service.create_user(user_data)
-        create_response = create_response.get_json()
-        user_uuid = create_response['data']['uuid']
+        create_data = create_response.get_json()
+        user_uuid = create_data['data']['uuid']
         
         # 获取用户
         response, status_code = self.service.get_user_by_uuid(user_uuid)
-        response_dict = response.get_json()
-        response_obj = UserResponse.model_validate(response_dict)
+        response_data = response.get_json()
         
         self.assertEqual(status_code, 200)
-        self.assertTrue(response_obj.success)
-        self.assertEqual(response_obj.data['full_name'], "测试用户")
-        self.assertEqual(response_obj.data['phone_number'], "13800138000")
+        self.assertTrue(response_data['success'])
+        self.assertEqual(response_data['data']['full_name'], "测试用户")
+        self.assertEqual(response_data['data']['phone_number'], "13800138000")
 
     def test_get_user_by_uuid_not_found(self):
         """测试获取不存在的用户"""
         response, status_code = self.service.get_user_by_uuid("00000000-0000-0000-0000-000000000000")
-        response = response.get_json()
+        response_data = response.get_json()
         
         self.assertEqual(status_code, 404)
-        self.assertFalse(response['success'])
-        self.assertEqual(response['message'], "未找到该用户, 请检查UUID是否正确")
+        self.assertFalse(response_data['success'])
+        self.assertEqual(response_data['message'], "未找到该用户, 请检查UUID是否正确")
 
     def test_update_user_success(self):
         """测试成功更新用户"""
         # 先创建一个用户
-        user_data = UserCreate.model_validate({
-            "user_role_id": self.role_id,
-            "password": "Test@1234",
-            "full_name": "测试用户",
-            "phone_number": "13800138000"
-        })
+        user_data = UserCreateRequest(
+            user_role_id=self.role_id,
+            gender="male",
+            phone_number="13800138000",
+            email="test@example.com",
+            full_name="测试用户",
+            password="TestPassword123!"
+        )
         create_response, _ = self.service.create_user(user_data)
-        create_response = create_response.get_json()
-        
-        user_uuid = create_response['data']['uuid']
+        create_data = create_response.get_json()
+        user_uuid = create_data['data']['uuid']
         
         # 更新用户
-        update_data = UserUpdate.model_validate({
-            "full_name": "更新用户",
-            "email": "updated@example.com"
-        })
+        update_data = UserUpdateRequest(
+            full_name="更新用户",
+            email="updated@example.com",
+            is_verified=True
+        )
         response, status_code = self.service.update_user(user_uuid, update_data)
-        response_dict = response.get_json()
-        response_obj = UserResponse.model_validate(response_dict)
+        response_data = response.get_json()
         
         self.assertEqual(status_code, 200)
-        self.assertTrue(response_obj.success)
-        self.assertEqual(response_obj.data['full_name'], "更新用户")
-        self.assertEqual(response_obj.data['email'], "updated@example.com")
+        self.assertTrue(response_data['success'])
+        self.assertEqual(response_data['data']['full_name'], "更新用户")
+        self.assertEqual(response_data['data']['email'], "updated@example.com")
+        self.assertEqual(response_data['message'], "用户更新成功")
 
     def test_delete_user_success(self):
         """测试成功删除用户"""
         # 先创建一个用户
-        user_data = UserCreate.model_validate({
-            "user_role_id": self.role_id,
-            "password": "Test@1234",
-            "full_name": "测试用户"
-        })
+        user_data = UserCreateRequest(
+            user_role_id=self.role_id,
+            gender="male",
+            phone_number="13800138000",
+            email="test@example.com",
+            full_name="测试用户",
+            password="TestPassword123!"
+        )
         create_response, _ = self.service.create_user(user_data)
-        create_response = create_response.get_json()
-        user_uuid = create_response['data']['uuid']
+        create_data = create_response.get_json()
+        user_uuid = create_data['data']['uuid']
         
         # 删除用户
         response, status_code = self.service.delete_user(user_uuid)
+        response_data = response.get_json()
         
         self.assertEqual(status_code, 200)
-        response_dict = response.get_json()
-        response_obj = UserResponse.model_validate(response_dict)
-        self.assertTrue(response_obj.success)
-        self.assertEqual(response_obj.message, "用户删除成功")
+        self.assertTrue(response_data['success'])
+        self.assertEqual(response_data['message'], "用户删除成功")
         
         # 验证用户已被删除
         get_response, status_code = self.service.get_user_by_uuid(user_uuid)
-        get_response = get_response.get_json()
+        get_data = get_response.get_json()
         self.assertEqual(status_code, 404)
-        self.assertFalse(get_response['success'])
+        self.assertFalse(get_data['success'])
 
     def test_get_all_users(self):
         """测试获取所有用户"""
-        # 创建几个用户并确保提交
-        user1_data = UserCreate.model_validate({
-            "user_role_id": self.role_id,
-            "password": "Test1@1234",
-            "full_name": "用户1"
-        })
-        response1, _ = self.service.create_user(user1_data)
-        self.assertEqual(response1.get_json()['success'], True)
-        
-        user2_data = UserCreate.model_validate({
-            "user_role_id": self.role_id,
-            "password": "Test2@1234",
-            "full_name": "用户2"
-        })
-        response2, _ = self.service.create_user(user2_data)
-        self.assertEqual(response2.get_json()['success'], True)
+        # 创建几个用户
+        self.service.create_user(UserCreateRequest(
+            user_role_id=self.role_id,
+            gender="male",
+            phone_number="13800138001",
+            email="user1@example.com",
+            full_name="用户1",
+            password="TestPassword123!"
+        ))
+        self.service.create_user(UserCreateRequest(
+            user_role_id=self.role_id,
+            gender="female",
+            phone_number="13800138002",
+            email="user2@example.com",
+            full_name="用户2",
+            password="TestPassword456!"
+        ))
         
         # 获取所有用户
-        users = self.service.get_all_users()
+        responses = self.service.get_all_users()
         
-        self.assertEqual(len(users), 2)
-        self.assertEqual({u.full_name for u in users}, {"用户1", "用户2"})
-        self.assertTrue(all(isinstance(u, UserRead) for u in users))
+        self.assertEqual(len(responses), 2)
+        names = {r.get_json()['data']['full_name'] for r, _ in responses}
+        self.assertEqual(names, {"用户1", "用户2"})
 
     def test_reset_password_success(self):
         """测试成功重置密码"""
         # 先创建一个用户
-        user_data = UserCreate.model_validate({
-            "user_role_id": self.role_id,
-            "password": "Test@1234",
-            "full_name": "测试用户"
-        })
+        user_data = UserCreateRequest(
+            user_role_id=self.role_id,
+            gender="male",
+            phone_number="13800138000",
+            email="test@example.com",
+            full_name="测试用户",
+            password="OldPassword123!"
+        )
         create_response, _ = self.service.create_user(user_data)
-        create_response = create_response.get_json()
-        user_uuid = create_response['data']['uuid']
+        create_data = create_response.get_json()
+        user_uuid = create_data['data']['uuid']
         
         # 重置密码
-        password_data = UserPasswordReset(
-            current_password="Test@1234",
-            new_password="New@1234"
+        password_data = UserPasswordResetRequest(
+            uuid=user_uuid,
+            current_password="OldPassword123!",
+            new_password="NewPassword456!"
         )
         response, status_code = self.service.reset_password(user_uuid, password_data)
-        response_dict = response.get_json()
-        response_obj = UserResponse.model_validate(response_dict)
+        response_data = response.get_json()
         
         self.assertEqual(status_code, 200)
-        self.assertTrue(response_obj.success)
-        self.assertEqual(response_obj.message, "密码重置成功")
+        self.assertTrue(response_data['success'])
+        self.assertEqual(response_data['message'], "密码重置成功")
+
+    def test_reset_password_wrong_current(self):
+        """测试重置密码时当前密码错误"""
+        # 先创建一个用户
+        user_data = UserCreateRequest(
+            user_role_id=self.role_id,
+            gender="male",
+            phone_number="13800138000",
+            email="test@example.com",
+            full_name="测试用户",
+            password="OldPassword123!"
+        )
+        create_response, _ = self.service.create_user(user_data)
+        create_data = create_response.get_json()
+        user_uuid = create_data['data']['uuid']
+        
+        # 尝试重置密码但提供错误当前密码
+        password_data = UserPasswordResetRequest(
+            current_password="WrongPassword123!",
+            new_password="NewPassword456!"
+        )
+        response, status_code = self.service.reset_password(user_uuid, password_data)
+        response_data = response.get_json()
+        
+        self.assertEqual(status_code, 401)
+        self.assertFalse(response_data['success'])
+        self.assertEqual(response_data['message'], "当前密码不正确")
+
+    def test_user_validation(self):
+        """测试用户数据验证"""
+        # 测试无效密码
+        with self.assertRaises(ValueError):
+            UserCreateRequest(
+                user_role_id=self.role_id,
+                gender="male",
+                phone_number="13800138000",
+                email="test@example.com",
+                full_name="测试用户",
+                password="simple"  # 无效密码
+            )
+        
+        # 测试无效手机号
+        with self.assertRaises(ValueError):
+            UserCreateRequest(
+                user_role_id=self.role_id,
+                gender="male",
+                phone_number="123456",  # 无效手机号
+                email="test@example.com",
+                full_name="测试用户",
+                password="TestPassword123!"
+            )
+        
+        # 测试无效性别
+        with self.assertRaises(ValueError):
+            UserCreateRequest(
+                user_role_id=self.role_id,
+                gender="invalid",  # 无效性别
+                phone_number="13800138000",
+                email="test@example.com",
+                full_name="测试用户",
+                password="TestPassword123!"
+            )
 
 if __name__ == '__main__':
     unittest.main()
