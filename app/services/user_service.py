@@ -132,6 +132,12 @@ class UserService:
             user = self.db.query(User).filter(User.id == user_id).first()
             if not user:
                 return APIResponse.not_found("未找到该用户")
+            
+            if user_data.user_role_id:
+                # 检查角色是否存在
+                if not self.db.query(User).filter(User.id == user_data.user_role_id).first():
+                    return APIResponse.not_found("未找到该角色")
+                user.user_role_id = user_data.user_role_id
                 
             if user_data.phone_number:
                 # 检查手机号是否已被其他用户使用

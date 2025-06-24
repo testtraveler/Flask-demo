@@ -58,8 +58,9 @@ def configure_logging(app):
 
 def register_blueprints(app):
     """注册项目蓝图"""
-    from app.routes import user_role_route
+    from app.routes import user_role_route, user_route
     app.register_blueprint(user_role_route.bp)
+    app.register_blueprint(user_route.bp)
     
 def initialize_extensions(app):
     """初始化所有扩展"""

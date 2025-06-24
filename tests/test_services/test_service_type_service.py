@@ -27,15 +27,17 @@ class TestServiceTypeService(unittest.TestCase):
         cls.app_context.pop()
         
     def cleanup_service_types(self):
-        """删除所有服务类型"""
-        responses = self.service.get_all_service_types()
-        for response, _ in responses:
-            response_data = response.get_json()['data']
-            delete_response, _ = self.service.delete_service_type(response_data['uuid'])
-            self.assertEqual(delete_response.get_json()['success'], True)
+        """使用 ServiceTypeService 删除所有服务类型"""
+        response, _ = self.service.get_all_service_types()
+        service_types_dict = response.get_json()['data']
+        
+        for service_type in service_types_dict.values():
+            type_uuid = service_type['uuid']
+            delete_response, code = self.service.delete_service_type(type_uuid)
+            self.assertEqual(code, 200)
 
     def setUp(self):
-        """为每个测试创建新会话和服务实例"""
+        """为每个测试创建新会话和服务实例，清理服务类型"""
         self.session = get_db_session()
         self.service = ServiceTypeService(self.session)
         # 确保测试前表是空的
@@ -68,7 +70,11 @@ class TestServiceTypeService(unittest.TestCase):
         service_type_data = ServiceTypeCreateRequest(
             name="日常陪伴"
         )
-        self.service.create_service_type(service_type_data)
+        create_response, status_code = self.service.create_service_type(service_type_data)
+        create_data = create_response.get_json()
+        
+        # 验证首次创建成功
+        self.assertEqual(status_code, 201)
         
         # 尝试创建重复服务类型
         response, status_code = self.service.create_service_type(service_type_data)
@@ -134,13 +140,15 @@ class TestServiceTypeService(unittest.TestCase):
     def test_update_service_type_duplicate_name(self):
         """测试更新为重复服务类型名"""
         # 创建两个服务类型
-        self.service.create_service_type(ServiceTypeCreateRequest(name="日常陪伴"))
-        st2_response, _ = self.service.create_service_type(ServiceTypeCreateRequest(name="医疗陪护"))
-        st2_data = st2_response.get_json()
+        create1_response, _ = self.service.create_service_type(ServiceTypeCreateRequest(name="日常陪伴"))
+        create1_data = create1_response.get_json()
+        
+        create2_response, _ = self.service.create_service_type(ServiceTypeCreateRequest(name="医疗陪护"))
+        create2_data = create2_response.get_json()
         
         # 尝试将第二个服务类型更新为"日常陪伴"
         update_data = ServiceTypeUpdateRequest(name="日常陪伴")
-        response, status_code = self.service.update_service_type(st2_data['data']['uuid'], update_data)
+        response, status_code = self.service.update_service_type(create2_data['data']['uuid'], update_data)
         response_data = response.get_json()
         
         self.assertEqual(status_code, 409)
@@ -174,15 +182,30 @@ class TestServiceTypeService(unittest.TestCase):
     def test_get_all_service_types(self):
         """测试获取所有服务类型"""
         # 创建几个服务类型
-        self.service.create_service_type(ServiceTypeCreateRequest(name="日常陪伴"))
-        self.service.create_service_type(ServiceTypeCreateRequest(name="医疗陪护"))
-        self.service.create_service_type(ServiceTypeCreateRequest(name="代购服务"))
+        response1, status1 = self.service.create_service_type(ServiceTypeCreateRequest(name="日常陪伴"))
+        self.assertEqual(status1, 201, "创建日常陪伴服务类型失败")
+        
+        response2, status2 = self.service.create_service_type(ServiceTypeCreateRequest(name="医疗陪护"))
+        self.assertEqual(status2, 201, "创建医疗陪护服务类型失败")
+        
+        response3, status3 = self.service.create_service_type(ServiceTypeCreateRequest(name="代购服务"))
+        self.assertEqual(status3, 201, "创建代购服务服务类型失败")
         
         # 获取所有服务类型
-        responses = self.service.get_all_service_types()
+        response, status_code = self.service.get_all_service_types()
+        self.assertEqual(status_code, 200, "获取所有服务类型失败")
         
-        self.assertEqual(len(responses), 3)
-        names = {r.get_json()['data']['name'] for r, _ in responses}
+        # 解析响应数据
+        response_data = response.get_json()
+        service_types = list(response_data['data'].values())
+        
+        # 打印服务类型名称，便于调试
+        service_names = [st['name'] for st in service_types]
+        print(f"获取到的服务类型: {service_names}")
+        
+        # 验证数量和名称
+        self.assertEqual(len(service_types), 3)
+        names = {st['name'] for st in service_types}
         self.assertEqual(names, {"日常陪伴", "医疗陪护", "代购服务"})
 
     def test_service_type_name_validation(self):

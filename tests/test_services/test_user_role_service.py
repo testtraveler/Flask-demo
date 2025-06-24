@@ -28,10 +28,12 @@ class TestUserRoleService(unittest.TestCase):
         
     def cleanup_roles(self):
         """使用 UserRoleService 删除所有角色"""
-        roles = self.service.get_all_roles()
-        for role in roles:
-            role_data = role[0].get_json()['data']
-            delete_response, code = self.service.delete_role(role_data['uuid'])
+        response, _ = self.service.get_all_roles()
+        roles_dict = response.json['data']
+        
+        for role in roles_dict.values():
+            role_uuid = role['uuid']
+            delete_response, code = self.service.delete_role(role_uuid)
             self.assertEqual(code, 200)
 
     def setUp(self):
@@ -162,10 +164,11 @@ class TestUserRoleService(unittest.TestCase):
         self.service.create_role(UserRoleCreateRequest(role_name="customer"))
         
         # 获取所有角色
-        roles = self.service.get_all_roles()
+        response, _ = self.service.get_all_roles()
+        roles_dict = response.json['data']
         
-        self.assertEqual(len(roles), 3)
-        self.assertEqual({r[0].get_json()['data']['role_name'] for r in roles}, {"admin", "companion", "customer"})
+        self.assertEqual(len(roles_dict), 3)
+        self.assertEqual({role['role_name'] for role in roles_dict.values()}, {"admin", "companion", "customer"})
 
 if __name__ == '__main__':
     unittest.main()

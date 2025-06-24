@@ -21,7 +21,7 @@ class UserBase(BaseModel):
     )
     user_role_id: Optional[int] = Field(
         None,
-        description="关联的角色ID",
+        description="角色ID(user_role.id)",
         gt=0,
         examples=[1]
     )
@@ -98,7 +98,7 @@ class UserCreateRequest(BaseModel):
     """创建用户请求模式"""
     user_role_id: Optional[int] = Field(
         None,
-        description="关联的角色ID",
+        description="角色ID(user_role.id)",
         gt=0,
         examples=[1]
     )
@@ -179,6 +179,7 @@ class UserCreateRequest(BaseModel):
 
 class UserUpdateRequest(BaseModel):
     """更新用户请求模式"""
+    user_role_id: Optional[int] = Field(None, description="角色ID(user_role.id)", gt=0, examples=[1])
     gender: Optional[str] = Field(None, description="性别", examples=["male", "female", "secret"])
     phone_number: Optional[str] = Field(None, min_length=10, max_length=15, description="新手机号", examples=["13800138001"])
     email: Optional[str] = Field(None, max_length=100, description="新邮箱", examples=["new@example.com"])
