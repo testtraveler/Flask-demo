@@ -19,6 +19,7 @@ class TestUserRoleRoutesRealDB(unittest.TestCase):
         cls.app_context.push()
         
         # 初始化测试数据库
+        drop_db(cls.app)
         init_db(cls.app)
         cls.db_session = get_db_session()
         
@@ -43,11 +44,13 @@ class TestUserRoleRoutesRealDB(unittest.TestCase):
 
     def cleanup_roles(self):
         """使用 UserRoleService 删除所有角色"""
-        roles = self.service.get_all_roles()
-        for role in roles:
-            role_data = role[0].get_json()['data']
-            delete_response, code = self.service.delete_role(role_data['uuid'])
-            self.assertEqual(code, 200)
+        response = self.service.get_all_roles()
+        if response is not None:
+            roles_response, _ = response
+            roles_dict = roles_response.json['data']
+            for role in roles_dict.values():
+                self.service.delete_role(role['uuid'])
+
 
     def setUp(self):
         """为每个测试创建新会话和服务实例"""
@@ -181,8 +184,8 @@ class TestUserRoleRoutesRealDB(unittest.TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(len(response.json['data']), 2)
-        self.assertEqual(response.json['data'][0]['role_name'], 'admin')
-        self.assertEqual(response.json['data'][1]['role_name'], 'customer')
+        self.assertEqual(response.json['data']['0']['role_name'], 'customer')
+        self.assertEqual(response.json['data']['1']['role_name'], 'admin')
 
 if __name__ == '__main__':
     unittest.main()

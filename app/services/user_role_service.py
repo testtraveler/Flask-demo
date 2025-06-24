@@ -78,15 +78,18 @@ class UserRoleService:
         except SQLAlchemyError as e:
             return APIResponse.server_error(message=f'数据库通过uuid获取用户角色操作失败: {str(e)}')
 
-    def get_all_roles(self) -> List[Tuple[APIResponse, int]]:
+    def get_all_roles(self) ->Optional[Tuple[APIResponse, int]]:
         """获取系统中所有角色列表
         
         Returns:
-            List[Tuple[APIResponse, int]]: 包含所有角色信息的列表
+            Optional[Tuple[APIResponse, int]]: 
+                成功时返回包含角色列表的响应元组,
+                角色列表为空时返回None
         """
         try:
             roles = self.db.query(UserRole).all()
-            return [APIResponse.success(data=UserRoleResponse.model_validate(role).model_dump()) for role in roles]
+            data_list = [UserRoleResponse.model_validate(role).model_dump() for role in roles]
+            return APIResponse.success(data={index: value for index, value in enumerate(data_list)}) if data_list else None
         except SQLAlchemyError as e:
             return APIResponse.server_error(message=f'数据库获取所有用户角色操作失败: {str(e)}')
         
