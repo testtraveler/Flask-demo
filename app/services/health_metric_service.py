@@ -94,20 +94,24 @@ class HealthMetricService:
         except SQLAlchemyError as e:
             return APIResponse.server_error(message=f'数据库通过uuid获取健康指标操作失败: {str(e)}')
 
-    def get_all_health_metrics(self) -> List[Tuple[APIResponse, int]]:
+    def get_all_health_metrics(self) -> Optional[Tuple[APIResponse, int]]:
         """获取系统中所有健康指标记录
         
         Returns:
-            List[Tuple[APIResponse, int]]: 包含所有健康指标信息的列表,
-                每个元素都是APIResponse模式的Pydantic模型实例
+            Optional[Tuple[APIResponse, int]]: 
+                成功时返回所有健康指标信息的响应元组,
+                健康指标列表为空时返回None
+                
+            APIResponse: 包含操作结果的JSON响应对象
+            int: HTTP状态码
         """
         try:
             metrics = self.db.query(HealthMetric).all()
-            return [APIResponse.success(
-                data=HealthMetricResponse.model_validate(metric).model_dump()
-            ) for metric in metrics]
+            data_list = [HealthMetricResponse.model_validate(metric).model_dump() for metric in metrics]
+            return APIResponse.success(data={index: value for index, value in enumerate(data_list)}) if data_list else None
         except SQLAlchemyError as e:
             return APIResponse.server_error(message=f'数据库获取所有健康指标操作失败: {str(e)}')
+
 
     def update_health_metric(self, metric_uuid: str, metric_data: HealthMetricUpdateRequest) -> Tuple[APIResponse, int]:
         """更新指定健康指标的信息

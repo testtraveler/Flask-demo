@@ -97,16 +97,18 @@ class ServiceTypeService:
         except SQLAlchemyError as e:
             return APIResponse.server_error(message=f'数据库通过uuid获取服务类型操作失败: {str(e)}')
 
-    def get_all_service_types(self) -> List[Tuple[APIResponse, int]]:
-        """获取系统中所有服务类型列表
+    def get_all_service_types(self) -> Optional[Tuple[APIResponse, int]]:
+        """获取系统中所有服务类型信息
         
         Returns:
-            List[Tuple[APIResponse, int]]: 包含所有服务类型信息的列表,
-                每个元素都是APIResponse模式的Pydantic模型实例
+            Optional[Tuple[APIResponse, int]]: 
+                成功时返回包含所有服务类型信息的响应元组,
+                服务类型列表为空时返回None
         """
         try:
             service_types = self.db.query(ServiceType).all()
-            return [APIResponse.success(data=ServiceTypeResponse.model_validate(st).model_dump()) for st in service_types]
+            data_list = [ServiceTypeResponse.model_validate(st).model_dump() for st in service_types]
+            return APIResponse.success(data={index: value for index, value in enumerate(data_list)}) if data_list else None
         except SQLAlchemyError as e:
             return APIResponse.server_error(message=f'数据库获取所有服务类型操作失败: {str(e)}')
 

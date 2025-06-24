@@ -132,20 +132,24 @@ class CompanionSkillService:
         except SQLAlchemyError as e:
             return APIResponse.server_error(message=f'数据库通过uuid获取陪伴者技能操作失败: {str(e)}')
     
-    def get_all_companion_skills(self) -> List[Tuple[APIResponse, int]]:
-        """获取系统中所有技能列表
+    def get_all_companion_skills(self) -> Optional[Tuple[APIResponse, int]]:
+        """获取系统中所有陪伴者技能
         
         Returns:
-            List[Tuple[APIResponse, int]: 包含所有技能信息的列表,
-                每个元素都是APIResponse模式的Pydantic模型实例
+            Optional[Tuple[APIResponse, int]]: 
+                成功时返回所有技能信息的响应元组,
+                技能列表为空时返回None
+                
+            APIResponse: 包含操作结果的JSON响应对象
+            int: HTTP状态码
         """
         try:
             companion_skills = self.db.query(CompanionSkill).all()
-            return [APIResponse.success(
-                data=CompanionSkillResponse.model_validate(companion_skill).model_dump()
-            ) for companion_skill in companion_skills]
+            data_list = [CompanionSkillResponse.model_validate(skill).model_dump() for skill in companion_skills]
+            return APIResponse.success(data={index: value for index, value in enumerate(data_list)}) if data_list else None
         except SQLAlchemyError as e:
             return APIResponse.server_error(message=f'数据库获取所有陪伴者技能操作失败: {str(e)}')
+
 
     def update_companion_skill_by_uuids(self, companion_uuid: str, service_type_uuid: str, 
                                       companion_skill_data: CompanionSkillUpdateRequest) -> Tuple[APIResponse, int]:

@@ -96,19 +96,24 @@ class CertificationService:
         except SQLAlchemyError as e:
             return APIResponse.server_error(message=f'数据库通过uuid获取证书操作失败: {str(e)}')
 
-    def get_all_certifications(self) -> List[Tuple[APIResponse, int]]:
-        """获取系统中所有证书列表
+    def get_all_certifications(self) -> Optional[Tuple[APIResponse, int]]:
+        """获取系统中所有证书信息
         
         Returns:
-            List[Tuple[APIResponse, int]]: 包含所有证书信息的列表,
-                每个元素都是APIResponse模式的Pydantic模型实例
+            Optional[Tuple[APIResponse, int]]: 
+                成功时返回所有证书信息的响应元组,
+                证书列表为空时返回None
+                
+            APIResponse: 包含操作结果的JSON响应对象
+            int: HTTP状态码
         """
         try:
             certifications = self.db.query(Certification).all()
-            return [APIResponse.success(data=CertificationResponse.model_validate(cert).model_dump()) 
-                   for cert in certifications]
+            data_list = [CertificationResponse.model_validate(cert).model_dump() for cert in certifications]
+            return APIResponse.success(data={index: value for index, value in enumerate(data_list)}) if data_list else None
         except SQLAlchemyError as e:
             return APIResponse.server_error(message=f'数据库获取所有证书操作失败: {str(e)}')
+
 
     def update_certification(self, cert_uuid: str, cert_data: CertificationUpdateRequest) -> Tuple[APIResponse, int]:
         """更新指定证书的信息

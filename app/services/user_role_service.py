@@ -79,11 +79,11 @@ class UserRoleService:
             return APIResponse.server_error(message=f'数据库通过uuid获取用户角色操作失败: {str(e)}')
 
     def get_all_roles(self) ->Optional[Tuple[APIResponse, int]]:
-        """获取系统中所有角色列表
+        """获取系统中所有角色信息
         
         Returns:
             Optional[Tuple[APIResponse, int]]: 
-                成功时返回包含角色列表的响应元组,
+                成功时返回包含所有角色信息的响应元组,
                 角色列表为空时返回None
         """
         try:

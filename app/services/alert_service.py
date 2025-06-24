@@ -94,21 +94,24 @@ class AlertService:
         except SQLAlchemyError as e:
             return APIResponse.server_error(message=f'数据库通过uuid获取告警操作失败: {str(e)}')
 
-    def get_all_alerts(self) -> Tuple[APIResponse, int]:
-        """获取系统中所有告警列表
+    def get_all_alerts(self) -> Optional[Tuple[APIResponse, int]]:
+        """获取系统中所有告警信息
         
         Returns:
-            Tuple[APIResponse, int]: 包含所有告警信息的列表,
-                每个元素都是AlertResponse模式的Pydantic模型实例
-                列表为空时返回空列表
+            Optional[Tuple[APIResponse, int]]: 
+                成功时返回所有告警信息的响应元组,
+                告警列表为空时返回None
+                
+            APIResponse: 包含操作结果的JSON响应对象
+            int: HTTP状态码
         """
         try:
             alerts = self.db.query(Alert).all()
-            return APIResponse.success(
-                data=[AlertResponse.model_validate(alert).model_dump() for alert in alerts]
-            )
+            data_list = [AlertResponse.model_validate(alert).model_dump() for alert in alerts]
+            return APIResponse.success(data={index: value for index, value in enumerate(data_list)}) if data_list else None
         except SQLAlchemyError as e:
             return APIResponse.server_error(message=f'数据库获取所有告警操作失败: {str(e)}')
+
 
     def update_alert(self, alert_uuid: str, alert_data: AlertUpdateRequest) -> Tuple[APIResponse, int]:
         """更新指定告警的信息

@@ -93,20 +93,24 @@ class FeedbackService:
         except SQLAlchemyError as e:
             return APIResponse.server_error(message=f'数据库通过uuid获取反馈操作失败: {str(e)}')
 
-    def get_all_feedbacks(self) -> List[Tuple[APIResponse, int]]:
-        """获取系统中所有反馈
+    def get_all_feedbacks(self) -> Optional[Tuple[APIResponse, int]]:
+        """获取系统中所有反馈记录
         
         Returns:
-            List[Tuple[APIResponse, int]]: 包含所有反馈信息的列表,
-                每个元素都是APIResponse模式的Pydantic模型实例
+            Optional[Tuple[APIResponse, int]]: 
+                成功时返回所有反馈信息的响应元组,
+                反馈列表为空时返回None
+                
+            APIResponse: 包含操作结果的JSON响应对象
+            int: HTTP状态码
         """
         try:
             feedbacks = self.db.query(Feedback).all()
-            return [APIResponse.success(
-                data=FeedbackResponse.model_validate(feedback).model_dump()
-            ) for feedback in feedbacks]
+            data_list = [FeedbackResponse.model_validate(feedback).model_dump() for feedback in feedbacks]
+            return APIResponse.success(data={index: value for index, value in enumerate(data_list)}) if data_list else None
         except SQLAlchemyError as e:
             return APIResponse.server_error(message=f'数据库获取所有反馈操作失败: {str(e)}')
+
 
     def update_feedback(self, feedback_uuid: str, feedback_data: FeedbackUpdateRequest) -> Tuple[APIResponse, int]:
         """更新指定反馈的信息

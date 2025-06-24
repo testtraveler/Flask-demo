@@ -98,19 +98,24 @@ class CompanionService:
         except SQLAlchemyError as e:
             return APIResponse.server_error(message=f'数据库通过uuid获取陪伴者操作失败: {str(e)}')
 
-    def get_all_companions(self) -> List[Tuple[APIResponse, int]]:
-        """获取系统中所有陪伴者列表
+    def get_all_companions(self) -> Optional[Tuple[APIResponse, int]]:
+        """获取系统中所有陪伴者信息
         
         Returns:
-            List[Tuple[APIResponse, int]]: 包含所有陪伴者信息的列表,
-                每个元素都是APIResponse模式的Pydantic模型实例
+            Optional[Tuple[APIResponse, int]]: 
+                成功时返回所有陪伴者信息的响应元组,
+                陪伴者列表为空时返回None
+                
+            APIResponse: 包含操作结果的JSON响应对象
+            int: HTTP状态码
         """
         try:
             companions = self.db.query(Companion).all()
-            return [APIResponse.success(data=CompanionResponse.model_validate(comp).model_dump()) 
-                   for comp in companions]
+            data_list = [CompanionResponse.model_validate(comp).model_dump() for comp in companions]
+            return APIResponse.success(data={index: value for index, value in enumerate(data_list)}) if data_list else None
         except SQLAlchemyError as e:
             return APIResponse.server_error(message=f'数据库获取所有陪伴者操作失败: {str(e)}')
+
 
     def update_companion(self, companion_uuid: str, companion_data: CompanionUpdateRequest) -> Tuple[APIResponse, int]:
         """更新指定陪伴者的信息

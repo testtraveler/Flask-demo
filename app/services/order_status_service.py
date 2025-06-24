@@ -97,20 +97,22 @@ class OrderStatusService:
             return APIResponse.success(data=OrderStatusResponse.model_validate(order_status).model_dump())
         except SQLAlchemyError as e:
             return APIResponse.server_error(message=f'数据库通过uuid获取订单状态操作失败: {str(e)}')
-
-    def get_all_order_statuses(self) -> List[Tuple[APIResponse, int]]:
-        """获取系统中所有订单状态列表
+        
+    def get_all_order_statuses(self) -> Optional[Tuple[APIResponse, int]]:
+        """获取系统中所有订单状态信息
         
         Returns:
-            List[Tuple[APIResponse, int]]: 包含所有订单状态信息的列表,
-                每个元素都是APIResponse模式的Pydantic模型实例
+            Optional[Tuple[APIResponse, int]]: 
+                成功时返回所有订单状态信息的响应元组,
+                订单状态列表为空时返回None
         """
         try:
             order_statuses = self.db.query(OrderStatus).all()
-            return [APIResponse.success(data=OrderStatusResponse.model_validate(os).model_dump()) 
-                   for os in order_statuses]
+            data_list = [OrderStatusResponse.model_validate(os).model_dump() for os in order_statuses]
+            return APIResponse.success(data={index: value for index, value in enumerate(data_list)}) if data_list else None
         except SQLAlchemyError as e:
             return APIResponse.server_error(message=f'数据库获取所有订单状态操作失败: {str(e)}')
+
 
     def update_order_status(self, status_uuid: str, status_data: OrderStatusUpdateRequest) -> Tuple[APIResponse, int]:
         """更新指定订单状态的信息

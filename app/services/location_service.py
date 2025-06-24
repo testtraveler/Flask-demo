@@ -92,20 +92,24 @@ class LocationService:
         except SQLAlchemyError as e:
             return APIResponse.server_error(message=f'数据库通过uuid获取位置记录操作失败: {str(e)}')
 
-    def get_all_locations(self) -> List[Tuple[APIResponse, int]]:
+    def get_all_locations(self) -> Optional[Tuple[APIResponse, int]]:
         """获取系统中所有位置记录
         
         Returns:
-            List[Tuple[APIResponse, int]]: 包含所有位置信息的列表,
-                每个元素都是APIResponse模式的Pydantic模型实例
+            Optional[Tuple[APIResponse, int]]: 
+                成功时返回所有位置信息的响应元组,
+                位置列表为空时返回None
+                
+            APIResponse: 包含操作结果的JSON响应对象
+            int: HTTP状态码
         """
         try:
             locations = self.db.query(Location).all()
-            return [APIResponse.success(
-                data=LocationResponse.model_validate(location).model_dump()
-            ) for location in locations]
+            data_list = [LocationResponse.model_validate(loc).model_dump() for loc in locations]
+            return APIResponse.success(data={index: value for index, value in enumerate(data_list)}) if data_list else None
         except SQLAlchemyError as e:
             return APIResponse.server_error(message=f'数据库获取所有位置记录操作失败: {str(e)}')
+
 
     def update_location(self, location_uuid: str, location_data: LocationUpdateRequest) -> Tuple[APIResponse, int]:
         """更新指定位置的信息
