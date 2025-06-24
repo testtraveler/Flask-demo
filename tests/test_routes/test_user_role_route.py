@@ -1,8 +1,6 @@
 import unittest
 from app import create_app
 from app.db import init_db, get_db_session, drop_db
-from app.services.user_role_service import UserRoleService
-from app.schemas.user_role_schema import UserRoleCreateRequest
 from flask_jwt_extended import create_access_token
 
 class TestUserRoleRoutesRealDB(unittest.TestCase):
@@ -24,7 +22,6 @@ class TestUserRoleRoutesRealDB(unittest.TestCase):
         cls.db_session = get_db_session()
         
         # 创建测试token需要在应用上下文中
-        from flask_jwt_extended import create_access_token
         cls.token = create_access_token(identity='test_user')
         
         # 创建所有依赖项
@@ -44,18 +41,23 @@ class TestUserRoleRoutesRealDB(unittest.TestCase):
 
     def cleanup_roles(self):
         """使用 UserRoleService 删除所有角色"""
-        response = self.service.get_all_roles()
-        if response is not None:
-            roles_response, _ = response
-            roles_dict = roles_response.json['data']
-            for role in roles_dict.values():
-                self.service.delete_role(role['uuid'])
-
+        response = self.client.get(
+            '/api/user_roles',
+            headers=self.get_auth_headers()
+        )
+        roles_dict = response.json['data']
+        
+        for role in roles_dict.values():
+            role_uuid = role['uuid']
+            response = self.client.delete(
+                f'/api/user_roles/{role_uuid}',
+                headers=self.get_auth_headers()
+            )
+            self.assertEqual(response.status_code, 200)
 
     def setUp(self):
         """为每个测试创建新会话和服务实例"""
         self.session = get_db_session()
-        self.service = UserRoleService(self.session)
         # 确保测试前表是空的
         self.cleanup_roles()
 
