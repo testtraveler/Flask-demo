@@ -17,6 +17,13 @@ def create_app(config_name = None):
         config_name = os.getenv('FLASK_ENV', 'default')
     app.config.from_object(config_map[config_name])
     
+    # 2.5 验证配置
+    try:
+        config_map[config_name].validate_config()
+    except ValueError as e:
+        logging.error(f'配置验证失败: {e}')
+        raise
+    
     # 3. 初始化扩展
     initialize_extensions(app)
     

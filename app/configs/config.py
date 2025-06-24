@@ -7,7 +7,16 @@ class Config:
     """基础配置类"""
     # 核心配置
     SECRET_KEY = os.environ.get('SECRET_KEY')
-    JWT_SECRET_KEY = os.environ.get('JWT_SECRET_KEY', SECRET_KEY)
+    JWT_SECRET_KEY = os.environ.get('JWT_SECRET_KEY')
+    
+    @classmethod
+    def validate_config(cls):
+        """验证必要配置"""
+        if not cls.SECRET_KEY:
+            raise ValueError('SECRET_KEY必须配置')
+        if not cls.JWT_SECRET_KEY:
+            cls.JWT_SECRET_KEY = cls.SECRET_KEY
+            print('警告: 使用SECRET_KEY作为JWT_SECRET_KEY，生产环境建议单独配置')
     
     # 数据库配置
     SQLALCHEMY_DATABASE_URI = os.environ.get('DATABASE_URI')
