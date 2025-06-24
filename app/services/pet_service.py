@@ -86,18 +86,17 @@ class PetService:
         except SQLAlchemyError as e:
             return APIResponse.server_error(message=f'数据库通过uuid获取宠物操作失败: {str(e)}')
 
-    def get_all_pets(self) -> Optional[Tuple[APIResponse, int]]:
+    def get_all_pets(self) -> Tuple[APIResponse, int]:
         """获取系统中所有宠物信息
         
         Returns:
-            Optional[Tuple[APIResponse, int]]: 
-                成功时返回包含所有宠物信息的响应元组,
-                宠物列表为空时返回None
+            Tuple[APIResponse, int]: 
+                成功时返回包含所有宠物信息的响应元组
         """
         try:
             pets = self.db.query(Pet).all()
             data_list = [PetResponse.model_validate(pet).model_dump() for pet in pets]
-            return APIResponse.success(data={index: value for index, value in enumerate(data_list)}) if data_list else None
+            return APIResponse.success(data={index: value for index, value in enumerate(data_list)})
         except SQLAlchemyError as e:
             return APIResponse.server_error(message=f'数据库获取所有宠物操作失败: {str(e)}')
 

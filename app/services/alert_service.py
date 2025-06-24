@@ -94,13 +94,12 @@ class AlertService:
         except SQLAlchemyError as e:
             return APIResponse.server_error(message=f'数据库通过uuid获取告警操作失败: {str(e)}')
 
-    def get_all_alerts(self) -> Optional[Tuple[APIResponse, int]]:
+    def get_all_alerts(self) -> Tuple[APIResponse, int]:
         """获取系统中所有告警信息
         
         Returns:
-            Optional[Tuple[APIResponse, int]]: 
+            Tuple[APIResponse, int]: 
                 成功时返回所有告警信息的响应元组,
-                告警列表为空时返回None
                 
             APIResponse: 包含操作结果的JSON响应对象
             int: HTTP状态码
@@ -108,7 +107,7 @@ class AlertService:
         try:
             alerts = self.db.query(Alert).all()
             data_list = [AlertResponse.model_validate(alert).model_dump() for alert in alerts]
-            return APIResponse.success(data={index: value for index, value in enumerate(data_list)}) if data_list else None
+            return APIResponse.success(data={index: value for index, value in enumerate(data_list)})
         except SQLAlchemyError as e:
             return APIResponse.server_error(message=f'数据库获取所有告警操作失败: {str(e)}')
 

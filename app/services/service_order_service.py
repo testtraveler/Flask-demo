@@ -94,18 +94,17 @@ class ServiceOrderService:
         except SQLAlchemyError as e:
             return APIResponse.server_error(message=f'数据库通过uuid获取服务订单操作失败: {str(e)}')
 
-    def get_all_service_orders(self) -> Optional[Tuple[APIResponse, int]]:
+    def get_all_service_orders(self) -> Tuple[APIResponse, int]:
         """获取系统中所有订单信息
         
         Returns:
-            Optional[Tuple[APIResponse, int]]: 
-                成功时返回包含所有订单信息的响应元组,
-                订单列表为空时返回None
+            Tuple[APIResponse, int]: 
+                成功时返回包含所有订单信息的响应元组
         """
         try:
             service_orders = self.db.query(ServiceOrder).all()
             data_list = [ServiceOrderResponse.model_validate(service_order).model_dump() for service_order in service_orders]
-            return APIResponse.success(data={index: value for index, value in enumerate(data_list)}) if data_list else None
+            return APIResponse.success(data={index: value for index, value in enumerate(data_list)})
         except SQLAlchemyError as e:
             return APIResponse.server_error(message=f'数据库获取所有服务订单操作失败: {str(e)}')
 

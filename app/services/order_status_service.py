@@ -98,18 +98,17 @@ class OrderStatusService:
         except SQLAlchemyError as e:
             return APIResponse.server_error(message=f'数据库通过uuid获取订单状态操作失败: {str(e)}')
         
-    def get_all_order_statuses(self) -> Optional[Tuple[APIResponse, int]]:
+    def get_all_order_statuses(self) -> Tuple[APIResponse, int]:
         """获取系统中所有订单状态信息
         
         Returns:
-            Optional[Tuple[APIResponse, int]]: 
+            Tuple[APIResponse, int]: 
                 成功时返回所有订单状态信息的响应元组,
-                订单状态列表为空时返回None
         """
         try:
             order_statuses = self.db.query(OrderStatus).all()
             data_list = [OrderStatusResponse.model_validate(os).model_dump() for os in order_statuses]
-            return APIResponse.success(data={index: value for index, value in enumerate(data_list)}) if data_list else None
+            return APIResponse.success(data={index: value for index, value in enumerate(data_list)})
         except SQLAlchemyError as e:
             return APIResponse.server_error(message=f'数据库获取所有订单状态操作失败: {str(e)}')
 
