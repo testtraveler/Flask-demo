@@ -58,9 +58,37 @@ def configure_logging(app):
 
 def register_blueprints(app):
     """注册项目蓝图"""
-    from app.routes import user_role_route, user_route
+    from app.routes import (
+        user_role_route, 
+        user_route, 
+        service_type_route, 
+        order_status_route, 
+        certification_route,
+        pet_route,
+        companion_route,
+        service_order_route,
+        location_route,
+        device_registry_route,
+        health_metric_route,
+        feedback_route,
+        alert_route,
+        companion_skill_route
+    )
+    
     app.register_blueprint(user_role_route.bp)
     app.register_blueprint(user_route.bp)
+    app.register_blueprint(service_type_route.bp)
+    app.register_blueprint(order_status_route.bp)
+    app.register_blueprint(certification_route.bp)
+    app.register_blueprint(pet_route.bp)
+    app.register_blueprint(companion_route.bp)
+    app.register_blueprint(service_order_route.bp)
+    app.register_blueprint(location_route.bp)
+    app.register_blueprint(device_registry_route.bp)
+    app.register_blueprint(health_metric_route.bp)
+    app.register_blueprint(feedback_route.bp)
+    app.register_blueprint(alert_route.bp)
+    app.register_blueprint(companion_skill_route.bp)
     
 def initialize_extensions(app):
     """初始化所有扩展"""

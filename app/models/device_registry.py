@@ -16,7 +16,7 @@ class DeviceRegistry(Base):
 
     id: Mapped[int] = mapped_column(BIGINT(unsigned=True), primary_key=True, autoincrement=True, comment='设备ID')
     uuid: Mapped[bytes] = mapped_column(BINARY(16), unique=True, default=lambda: uuid7().bytes, comment='设备UUID')
-    user_id: Mapped[int] = mapped_column(BIGINT(unsigned=True), ForeignKey('users.id', ondelete='CASCADE'), unique=True, nullable=False, comment='用户ID(关联users.id)')
+    user_id: Mapped[int] = mapped_column(BIGINT(unsigned=True), ForeignKey('users.id', ondelete='CASCADE'), nullable=False, comment='用户ID(关联users.id)')
     device_type: Mapped[str] = mapped_column(VARCHAR(20), nullable=False, comment='设备类型')
     mac_address: Mapped[str] = mapped_column(VARCHAR(17), unique=True, nullable=False, comment='MAC地址')
     is_active: Mapped[bool] = mapped_column(BOOLEAN, default=True, nullable=False, comment='是否激活')

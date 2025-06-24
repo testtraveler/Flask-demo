@@ -15,7 +15,7 @@ class Location(Base):
 
     id: Mapped[int] = mapped_column(BIGINT(unsigned=True), primary_key=True, autoincrement=True, comment='实时位置ID')
     uuid: Mapped[bytes] = mapped_column(BINARY(16), unique=True, default=lambda: uuid7().bytes, comment='实时位置UUID')
-    user_id: Mapped[int] = mapped_column(BIGINT(unsigned=True), ForeignKey('users.id', ondelete='CASCADE'), unique=True, nullable=False, comment='用户ID(关联users.id)')
+    user_id: Mapped[int] = mapped_column(BIGINT(unsigned=True), ForeignKey('users.id', ondelete='CASCADE'), nullable=False, comment='用户ID(关联users.id)')
     order_id: Mapped[int] = mapped_column(BIGINT(unsigned=True), ForeignKey('service_orders.id', ondelete='CASCADE'), unique=True, nullable=True, comment='服务订单ID(关联service_orders.id)')
     latitude: Mapped[float] = mapped_column(DECIMAL(9, 6), nullable=False, comment='纬度')
     longitude: Mapped[float] = mapped_column(DECIMAL(9, 6), nullable=False, comment='经度')
