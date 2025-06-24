@@ -75,6 +75,7 @@ def register_blueprints(app):
         companion_skill_route
     )
     
+    # 注册传统蓝图
     app.register_blueprint(user_role_route.bp)
     app.register_blueprint(user_route.bp)
     app.register_blueprint(service_type_route.bp)
@@ -89,6 +90,10 @@ def register_blueprints(app):
     app.register_blueprint(feedback_route.bp)
     app.register_blueprint(alert_route.bp)
     app.register_blueprint(companion_skill_route.bp)
+    
+    # 注册REST API蓝图
+    from app.api import api_bp
+    app.register_blueprint(api_bp)
     
 def initialize_extensions(app):
     """初始化所有扩展"""

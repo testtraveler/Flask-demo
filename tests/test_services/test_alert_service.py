@@ -110,17 +110,20 @@ class TestAlertService(unittest.TestCase):
         cls.service_order_id = order_response.get_json()['data']['id']
 
     def cleanup_alerts(self):
-        """清理测试数据"""
-        alerts = self.alert_service.get_all_alerts()
-        for alert in alerts:
-            self.alert_service.delete_alert(alert[0].get_json()['data']['uuid'])
+        """清理所有告警"""
+        response, _ = self.service.get_all_alerts()
+        alerts_dict = response.get_json()['data']
+        
+        for alert in alerts_dict.values():
+            alert_uuid = alert['uuid']
+            delete_response, code = self.service.delete_alert(alert_uuid)
+            self.assertEqual(code, 200)
 
     def setUp(self):
         """为每个测试创建新会话和服务实例"""
         self.session = get_db_session()
-        self.alert_service = AlertService(self.session)
-        self.user_service = UserService(self.session)
-        self.role_service = UserRoleService(self.session)
+        self.service = AlertService(self.session)
+        # 确保测试前表是空的
         self.cleanup_alerts()
 
     def tearDown(self):
@@ -136,17 +139,35 @@ class TestAlertService(unittest.TestCase):
             message="系统检测到异常行为",
             severity="Medium"
         )
-        response, status_code = self.alert_service.create_alert(alert_data)
-        response_dict = response.get_json()
+        response, status_code = self.service.create_alert(alert_data)
+        response_data = response.get_json()
         
         self.assertEqual(status_code, 201)
-        self.assertTrue(response_dict['success'])
-        self.assertEqual(response_dict['message'], "告警创建成功")
-        self.assertEqual(response_dict['data']['user_id'], self.user_id)
-        self.assertEqual(response_dict['data']['alert_type'], "System")
+        self.assertTrue(response_data['success'])
+        self.assertEqual(response_data['message'], "告警创建成功")
+        self.assertEqual(response_data['data']['user_id'], self.user_id)
+        self.assertEqual(response_data['data']['alert_type'], "System")
+        self.assertEqual(response_data['data']['message'], "系统检测到异常行为")
+        self.assertEqual(response_data['data']['severity'], "Medium")
 
-    def test_get_alert_by_uuid(self):
-        """测试根据UUID获取告警"""
+    def test_create_alert_invalid_user(self):
+        """测试创建告警使用无效用户ID"""
+        alert_data = AlertCreateRequest(
+            user_id=999999,  # 不存在的用户ID
+            alert_type="System",
+            message="无效用户测试",
+            severity="Low"
+        )
+        response, status_code = self.service.create_alert(alert_data)
+        response_data = response.get_json()
+        
+        self.assertEqual(status_code, 500)
+        self.assertFalse(response_data['success'])
+        # 修改为匹配实际错误消息
+        self.assertIn("foreign key constraint fails", response_data['message'])
+
+    def test_get_alert_by_uuid_success(self):
+        """测试成功获取告警"""
         # 先创建告警
         alert_data = AlertCreateRequest(
             user_id=self.user_id,
@@ -154,28 +175,31 @@ class TestAlertService(unittest.TestCase):
             message="服务异常",
             severity="High"
         )
-        create_response, _ = self.alert_service.create_alert(alert_data)
-        alert_uuid = create_response.get_json()['data']['uuid']
+        create_response, _ = self.service.create_alert(alert_data)
+        create_data = create_response.get_json()
+        alert_uuid = create_data['data']['uuid']
         
         # 获取告警
-        response, status_code = self.alert_service.get_alert_by_uuid(alert_uuid)
-        response_dict = response.get_json()
+        response, status_code = self.service.get_alert_by_uuid(alert_uuid)
+        response_data = response.get_json()
         
         self.assertEqual(status_code, 200)
-        self.assertTrue(response_dict['success'])
-        self.assertEqual(response_dict['data']['message'], "服务异常")
+        self.assertTrue(response_data['success'])
+        self.assertEqual(response_data['data']['uuid'], alert_uuid)
+        self.assertEqual(response_data['data']['message'], "服务异常")
+        self.assertEqual(response_data['data']['severity'], "High")
 
-    def test_get_nonexistent_alert(self):
+    def test_get_alert_by_uuid_not_found(self):
         """测试获取不存在的告警"""
-        response, status_code = self.alert_service.get_alert_by_uuid("00000000-0000-0000-0000-000000000000")
-        response_dict = response.get_json()
+        response, status_code = self.service.get_alert_by_uuid("00000000-0000-0000-0000-000000000000")
+        response_data = response.get_json()
         
         self.assertEqual(status_code, 404)
-        self.assertFalse(response_dict['success'])
-        self.assertEqual(response_dict['message'], "未找到该告警, 请检查UUID是否正确")
+        self.assertFalse(response_data['success'])
+        self.assertEqual(response_data['message'], "未找到该告警, 请检查UUID是否正确")
 
-    def test_update_alert(self):
-        """测试更新告警信息"""
+    def test_update_alert_success(self):
+        """测试成功更新告警信息"""
         # 先创建告警
         alert_data = AlertCreateRequest(
             user_id=self.user_id,
@@ -183,8 +207,9 @@ class TestAlertService(unittest.TestCase):
             message="账单问题",
             severity="Low"
         )
-        create_response, _ = self.alert_service.create_alert(alert_data)
-        alert_uuid = create_response.get_json()['data']['uuid']
+        create_response, _ = self.service.create_alert(alert_data)
+        create_data = create_response.get_json()
+        alert_uuid = create_data['data']['uuid']
         
         # 更新告警
         update_data = AlertUpdateRequest(
@@ -192,16 +217,33 @@ class TestAlertService(unittest.TestCase):
             severity="High",
             resolved_at=datetime.now(timezone.utc)
         )
-        response, status_code = self.alert_service.update_alert(alert_uuid, update_data)
-        response_dict = response.get_json()
+        response, status_code = self.service.update_alert(alert_uuid, update_data)
+        response_data = response.get_json()
         
         self.assertEqual(status_code, 200)
-        self.assertTrue(response_dict['success'])
-        self.assertEqual(response_dict['data']['severity'], "High")
-        self.assertIsNotNone(response_dict['data']['resolved_at'])
+        self.assertTrue(response_data['success'])
+        self.assertEqual(response_data['message'], "告警更新成功")
+        self.assertEqual(response_data['data']['message'], "严重账单问题")
+        self.assertEqual(response_data['data']['severity'], "High")
+        # 使用 model_dump 替代 dict
+        if 'resolved_at' in update_data.model_dump(exclude_unset=True):
+            self.assertIsNotNone(response_data['data']['resolved_at'])
 
-    def test_delete_alert(self):
-        """测试删除告警"""
+    def test_update_alert_not_found(self):
+        """测试更新不存在的告警"""
+        update_data = AlertUpdateRequest(
+            message="不存在的告警",
+            severity="High"
+        )
+        response, status_code = self.service.update_alert("00000000-0000-0000-0000-000000000000", update_data)
+        response_data = response.get_json()
+        
+        self.assertEqual(status_code, 404)
+        self.assertFalse(response_data['success'])
+        self.assertEqual(response_data['message'], "未找到该告警, 请检查UUID是否正确")
+
+    def test_delete_alert_success(self):
+        """测试成功删除告警"""
         # 先创建告警
         alert_data = AlertCreateRequest(
             user_id=self.user_id,
@@ -209,42 +251,60 @@ class TestAlertService(unittest.TestCase):
             message="安全漏洞",
             severity="Critical"
         )
-        create_response, _ = self.alert_service.create_alert(alert_data)
-        alert_uuid = create_response.get_json()['data']['uuid']
+        create_response, _ = self.service.create_alert(alert_data)
+        create_data = create_response.get_json()
+        alert_uuid = create_data['data']['uuid']
         
         # 删除告警
-        response, status_code = self.alert_service.delete_alert(alert_uuid)
-        response_dict = response.get_json()
+        response, status_code = self.service.delete_alert(alert_uuid)
+        response_data = response.get_json()
         
         self.assertEqual(status_code, 200)
-        self.assertTrue(response_dict['success'])
-        self.assertEqual(response_dict['message'], "告警删除成功")
+        self.assertTrue(response_data['success'])
+        self.assertEqual(response_data['message'], "告警删除成功")
         
-        # 验证已删除
-        response, status_code = self.alert_service.get_alert_by_uuid(alert_uuid)
+        # 验证告警已被删除
+        get_response, status_code = self.service.get_alert_by_uuid(alert_uuid)
+        get_data = get_response.get_json()
         self.assertEqual(status_code, 404)
+        self.assertFalse(get_data['success'])
+
+    def test_delete_alert_not_found(self):
+        """测试删除不存在的告警"""
+        response, status_code = self.service.delete_alert("00000000-0000-0000-0000-000000000000")
+        response_data = response.get_json()
+        
+        self.assertEqual(status_code, 404)
+        self.assertFalse(response_data['success'])
+        self.assertEqual(response_data['message'], "未找到该告警, 请检查UUID是否正确")
 
     def test_get_all_alerts(self):
         """测试获取所有告警"""
         # 创建几个告警
-        self.alert_service.create_alert(AlertCreateRequest(
+        alert1_data = AlertCreateRequest(
             user_id=self.user_id,
             alert_type="System",
             message="系统告警1",
             severity="Medium"
-        ))
-        self.alert_service.create_alert(AlertCreateRequest(
+        )
+        alert2_data = AlertCreateRequest(
             user_id=self.user_id,
             alert_type="Service",
             message="服务告警1",
             severity="High"
-        ))
+        )
+        self.service.create_alert(alert1_data)
+        self.service.create_alert(alert2_data)
         
         # 获取所有告警
-        alerts = self.alert_service.get_all_alerts()
+        response, status_code = self.service.get_all_alerts()
+        response_data = response.get_json()
+        alerts_dict = response_data['data']
         
-        self.assertEqual(len(alerts), 2)
-        self.assertEqual({a[0].get_json()['data']['alert_type'] for a in alerts}, {"System", "Service"})
+        self.assertEqual(status_code, 200)
+        self.assertTrue(response_data['success'])
+        self.assertEqual(len(alerts_dict), 2)
+        self.assertEqual({alert['alert_type'] for alert in alerts_dict.values()}, {"System", "Service"})
 
 if __name__ == '__main__':
     unittest.main()

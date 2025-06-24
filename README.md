@@ -125,7 +125,7 @@ flask run
 ## 测试
 
 ```bash
-python -m unittest tests.test_services.test_location_service
+python -m unittest tests.test_schemas.test_user_schema
 ```
 
 ## 层级设计
