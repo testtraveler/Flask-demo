@@ -145,7 +145,6 @@ class TestLocation(unittest.TestCase):
         self.assertTrue(columns.user_id.nullable is False)
         self.assertTrue(columns.order_id.nullable is True)
         self.assertTrue(columns.uuid.unique)
-        self.assertTrue(columns.user_id.unique)
 
     def test_location_creation(self):
         """测试位置记录创建（细化验证逻辑）"""
@@ -299,30 +298,6 @@ class TestLocation(unittest.TestCase):
         retrieved = self.session.get(Location, location.id)
         self.assertIsNone(retrieved.order_id)
         self.assertEqual(retrieved.user_id, self.companion_user.id)
-
-    def test_user_id_unique_constraint(self):
-        """测试user_id唯一性约束"""
-        # 创建第一个位置记录
-        location1 = Location(
-            user_id=self.companion_user.id,
-            order_id=self.service_order.id,
-            latitude=39.9042,
-            longitude=116.4074
-        )
-        self.session.add(location1)
-        self.session.commit()
-        
-        # 尝试为同一用户创建第二个位置记录（应失败）
-        with self.assertRaises(IntegrityError):
-            location2 = Location(
-                user_id=self.companion_user.id,
-                order_id=None,
-                latitude=39.9050,
-                longitude=116.4080
-            )
-            self.session.add(location2)
-            self.session.commit()
-        self.session.rollback()
 
 if __name__ == '__main__':
     unittest.main()

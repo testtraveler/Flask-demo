@@ -98,3 +98,10 @@ companion_skill_ns = Namespace(
     path='/companion_skills',
     description='陪伴者技能管理相关API'
 )
+
+# 认证鉴权API
+auth_ns = Namespace(
+    'auth',
+    path='/auth',
+    description='认证鉴权相关API'
+)

@@ -1,0 +1,41 @@
+{% extends "base/base.html" %}
+
+{% block title %}后台管理系统{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+    <h1>欢迎使用后台管理系统</h1>
+    
+    <div class="row">
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">用户管理</h5>
+                    <p class="card-text">管理系统用户账户和权限</p>
+                    <a href="{{ url_for('users.get_all_users') }}" class="btn btn-primary">进入</a>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">服务类型</h5>
+                    <p class="card-text">管理提供的服务类型和分类</p>
+                    <a href="{{ url_for('service_types.get_all_service_types') }}" class="btn btn-primary">进入</a>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">服务订单</h5>
+                    <p class="card-text">查看和管理服务订单</p>
+                    <a href="{{ url_for('service_orders.get_all_service_orders') }}" class="btn btn-primary">进入</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

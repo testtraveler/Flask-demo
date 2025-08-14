@@ -1,0 +1,24 @@
+<nav class="navbar">
+    <div class="navbar-brand">
+        <a href="{{ url_for('main.index') }}">后台管理系统</a>
+    </div>
+    
+    <div class="navbar-menu">
+        <ul class="navbar-items">
+            <li><a href="{{ url_for('users.get_all_users') }}">用户管理</a></li>
+            <li><a href="{{ url_for('service_types.get_all_service_types') }}">服务类型</a></li>
+            <li><a href="{{ url_for('service_orders.get_all_service_orders') }}">服务订单</a></li>
+        </ul>
+        
+        <div class="navbar-user">
+            {% if current_user and current_user.is_verified %}
+                <span>{{ current_user.full_name }}</span>
+                <a href="{{ url_for('auth.logout') }}">退出</a>
+            {% else %}
+                <a href="{{ url_for('auth.login') }}">登录</a>
+                <span class="mx-2">|</span>
+                <a href="{{ url_for('auth.register') }}">注册</a>
+            {% endif %}
+        </div>
+    </div>
+</nav>

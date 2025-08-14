@@ -1,6 +1,7 @@
 from flask import Flask
 from flask_jwt_extended import JWTManager
 from app.configs import config_map
+from app.routes import register_routes
 from app.db import init_engine, register_commands
 import os
 import logging
@@ -36,8 +37,20 @@ def create_app(config_name = None):
     # 6. 注册数据库命令
     register_commands(app)
     
-    # 7. 注册蓝图
-    register_blueprints(app)
+    from app.db import init_db, drop_db
+    drop_db(app)
+    init_db(app)
+    
+    # 7. 初始化默认数据
+    with app.app_context():
+        from app.utils.initializer import init_default_roles
+        try:
+            init_default_roles()
+        except Exception as e:
+            app.logger.error(f'初始化默认角色失败: {e}')
+    
+    # 8. 注册路由蓝图
+    register_routes(app)
     
     return app
 
@@ -63,44 +76,9 @@ def configure_logging(app):
         file_handler.setFormatter(logging.Formatter(app.config['LOG_FORMAT']))
         logging.getLogger().addHandler(file_handler)
 
-def register_blueprints(app):
-    """注册项目蓝图"""
-    from app.routes import (
-        user_role_route, 
-        user_route, 
-        service_type_route, 
-        order_status_route, 
-        certification_route,
-        pet_route,
-        companion_route,
-        service_order_route,
-        location_route,
-        device_registry_route,
-        health_metric_route,
-        feedback_route,
-        alert_route,
-        companion_skill_route
-    )
+
     
-    # 注册传统蓝图
-    app.register_blueprint(user_role_route.bp)
-    app.register_blueprint(user_route.bp)
-    app.register_blueprint(service_type_route.bp)
-    app.register_blueprint(order_status_route.bp)
-    app.register_blueprint(certification_route.bp)
-    app.register_blueprint(pet_route.bp)
-    app.register_blueprint(companion_route.bp)
-    app.register_blueprint(service_order_route.bp)
-    app.register_blueprint(location_route.bp)
-    app.register_blueprint(device_registry_route.bp)
-    app.register_blueprint(health_metric_route.bp)
-    app.register_blueprint(feedback_route.bp)
-    app.register_blueprint(alert_route.bp)
-    app.register_blueprint(companion_skill_route.bp)
-    
-    # 注册REST API蓝图
-    from app.api import api_bp
-    app.register_blueprint(api_bp)
+
     
 def initialize_extensions(app):
     """初始化所有扩展"""

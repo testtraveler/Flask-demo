@@ -44,7 +44,8 @@ def register_namespaces():
         health_metric_ns,
         feedback_ns,
         alert_ns,
-        companion_skill_ns
+        companion_skill_ns,
+        auth_ns
     )
     
     api.add_namespace(user_role_ns)
@@ -61,9 +62,28 @@ def register_namespaces():
     api.add_namespace(feedback_ns)
     api.add_namespace(alert_ns)
     api.add_namespace(companion_skill_ns)
+    api.add_namespace(auth_ns)
 
 # 初始化时注册命名空间
 register_namespaces()
 
 # 导入资源类以确保路由被发现
-from .resources import user_role_resource, user_resource, service_type_resource, order_status_resource, certification_resource, pet_resource, companion_resource, service_order_resource, location_resource, device_registry_resource, health_metric_resource, feedback_resource, alert_resource, companion_skill_resource
+from .resources import (
+    user_role_resource, 
+    user_resource, 
+    service_type_resource, 
+    order_status_resource, 
+    certification_resource, 
+    pet_resource, 
+    companion_resource, 
+    service_order_resource, 
+    location_resource, 
+    device_registry_resource, 
+    health_metric_resource, 
+    feedback_resource, 
+    alert_resource, 
+    companion_skill_resource, 
+    auth_resource
+)
+
+# 导入自定义错误处理器

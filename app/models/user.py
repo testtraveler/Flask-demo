@@ -25,7 +25,7 @@ class User(Base):
     full_name: Mapped[str] = mapped_column(VARCHAR(100), nullable=False, comment='用户全名')
     created_at: Mapped[datetime] = mapped_column(TIMESTAMP, server_default=func.current_timestamp(), comment='创建时间')
     updated_at: Mapped[datetime] = mapped_column(TIMESTAMP, server_default=func.current_timestamp(), onupdate=func.current_timestamp(), comment='更新时间')
-    is_verified: Mapped[bool] = mapped_column(BOOLEAN, default=False, comment='是否已验证邮箱')
+    is_verified: Mapped[bool] = mapped_column(BOOLEAN, default=False, comment='是否激活')
 
     role = relationship('UserRole', back_populates='users')
     companions = relationship('Companion', uselist=False, back_populates='user')

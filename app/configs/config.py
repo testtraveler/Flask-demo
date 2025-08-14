@@ -18,6 +18,12 @@ class Config:
             cls.JWT_SECRET_KEY = cls.SECRET_KEY
             print('警告: 使用SECRET_KEY作为JWT_SECRET_KEY，生产环境建议单独配置')
     
+    # JWT配置
+    ALGORITHM = 'HS256'  # 加密算法
+    JWT_ACCESS_TOKEN_EXPIRES = 3600  # 访问令牌有效期，单位秒
+    JWT_REFRESH_TOKEN_EXPIRES = 3600 * 24 * 30  # 刷新令牌有效期，单位秒
+    
+    
     # 数据库配置
     SQLALCHEMY_DATABASE_URI = os.environ.get('DATABASE_URI')
     SQLALCHEMY_TRACK_MODIFICATIONS = False

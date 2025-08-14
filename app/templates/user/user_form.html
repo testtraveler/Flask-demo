@@ -1,0 +1,97 @@
+{% extends "base/base.html" %}
+
+{% block title %}{{ '编辑' if user else '创建' }}用户{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>{{ '编辑' if user else '创建' }}用户</h1>
+    <a href="{{ url_for('user.list_users') }}" class="btn btn-secondary">返回列表</a>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form method="post" action="{{ url_for('users.create_user') if not user else url_for('users.update_user', user_uuid=user.uuid) }}" data-ajax>
+            {% if user %}
+            <input type="hidden" name="user_uuid" value="{{ user.uuid }}">
+            {% endif %}
+
+            <div class="form-group">
+                <label for="full_name">姓名</label>
+                <input type="text" class="form-control" id="full_name" name="full_name" 
+                       value="{{ user.full_name if user else '' }}" required>
+                <div class="invalid-feedback">请输入姓名</div>
+            </div>
+
+            <div class="form-group">
+                <label for="email">邮箱</label>
+                <input type="email" class="form-control" id="email" name="email" 
+                       value="{{ user.email if user else '' }}" required>
+                <div class="invalid-feedback">请输入有效的邮箱地址</div>
+            </div>
+
+            <div class="form-group">
+                <label for="phone">电话</label>
+                <input type="tel" class="form-control" id="phone" name="phone" 
+                       value="{{ user.phone if user else '' }}">
+            </div>
+
+            <div class="form-group">
+                <label for="role_id">角色</label>
+                <select class="form-control" id="role_id" name="role_id" required>
+                    <option value="">请选择角色</option>
+                    {% for role in roles %}
+                    <option value="{{ role.uuid }}" 
+                            {{ 'selected' if user and user.role_uuid == role.uuid }}>
+                        {{ role.name }}
+                    </option>
+                    {% endfor %}
+                </select>
+                <div class="invalid-feedback">请选择角色</div>
+            </div>
+
+            <div class="form-group form-check">
+                <input type="checkbox" class="form-check-input" id="is_verified" name="is_verified" 
+                       {{ 'checked' if not user or user.is_verified else '' }}>
+                <label class="form-check-label" for="is_verified">激活账户</label>
+            </div>
+
+            {% if not user %}
+            <div class="form-group">
+                <label for="password">密码</label>
+                <input type="password" class="form-control" id="password" name="password" required>
+                <div class="invalid-feedback">请输入密码</div>
+            </div>
+
+            <div class="form-group">
+                <label for="confirm_password">确认密码</label>
+                <input type="password" class="form-control" id="confirm_password" name="confirm_password" required>
+                <div class="invalid-feedback">两次输入的密码不一致</div>
+            </div>
+            {% endif %}
+
+            <button type="submit" class="btn btn-primary">保存</button>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // 表单验证
+    const form = document.querySelector('form[data-ajax]');
+    const password = document.getElementById('password');
+    const confirmPassword = document.getElementById('confirm_password');
+
+    if (password && confirmPassword) {
+        confirmPassword.addEventListener('input', function() {
+            if (password.value !== confirmPassword.value) {
+                confirmPassword.setCustomValidity('两次输入的密码不一致');
+            } else {
+                confirmPassword.setCustomValidity('');
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

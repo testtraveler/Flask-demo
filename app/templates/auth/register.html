@@ -1,0 +1,107 @@
+{% extends "base/base.html" %}
+
+{% block title %}用户注册{% endblock %}
+
+{% block content %}
+<div class="register-container">
+    <div class="card">
+        <div class="card-body">
+            <h2 class="card-title text-center">用户注册</h2>
+            
+            <form id="registerForm" method="post" action="{{ url_for('auth.register') }}">
+                <div class="form-group">
+                    <label for="full_name">姓名</label>
+                    <input type="text" class="form-control" id="full_name" name="full_name" required minlength="2" maxlength="100">
+                </div>
+                
+                <div class="form-group">
+                    <label for="password">密码</label>
+                    <input type="password" class="form-control" id="password" name="password" required minlength="8" maxlength="64">
+                    <small class="form-text text-muted">至少8个字符</small>
+                </div>
+                
+                <div class="form-group">
+                    <label for="confirm_password">确认密码</label>
+                    <input type="password" class="form-control" id="confirm_password" name="confirm_password" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="email">邮箱</label>
+                    <input type="email" class="form-control" id="email" name="email" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="phone_number">手机号</label>
+                    <input type="tel" class="form-control" id="phone_number" name="phone_number">
+                </div>
+                
+                <div class="form-group">
+                    <label for="gender">性别</label>
+                    <select class="form-control" id="gender" name="gender">
+                        <option value="">请选择</option>
+                        <option value="male">男</option>
+                        <option value="female">女</option>
+                        <option value="secret">保密</option>
+                    </select>
+                </div>
+                
+                <button type="submit" class="btn btn-primary btn-block">注册</button>
+            </form>
+            
+            <div class="text-center mt-3">
+                <a href="{{ url_for('auth.login') }}">已有账号？立即登录</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('registerForm');
+    const password = document.getElementById('password');
+    const confirmPassword = document.getElementById('confirmPassword');
+    
+    // 密码匹配验证
+    confirmPassword.addEventListener('input', function() {
+        if (password.value !== confirmPassword.value) {
+            confirmPassword.setCustomValidity('两次输入的密码不一致');
+        } else {
+            confirmPassword.setCustomValidity('');
+        }
+    });
+    
+    // AJAX提交
+    form.addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        try {
+            const response = await fetch(form.action, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    full_name: form.full_name.value,
+                    password: form.password.value,
+                    email: form.email.value,
+                    phone_number: form.phone_number.value || null,
+                    gender: form.gender.value || null
+                })
+            });
+            
+            const data = await response.json();
+            
+            if (response.ok) {
+                window.location.href = "{{ url_for('main.index') }}";
+            } else {
+                alert(data.message || '注册失败');
+            }
+        } catch (error) {
+            alert('网络错误: ' + error.message);
+        }
+    });
+});
+</script>
+{% endblock %}

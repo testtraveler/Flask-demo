@@ -1,0 +1,92 @@
+{% extends "base/base.html" %}
+
+{% block title %}用户管理{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>用户列表</h1>
+    <a href="{{ url_for('users.get_user', user_uuid='new') }}" class="btn btn-primary">新增用户</a>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>用户名</th>
+                        <th>姓名</th>
+                        <th>邮箱</th>
+                        <th>角色</th>
+                        <th>状态</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in users %}
+                    <tr>
+                        <td>{{ user.id }}</td>
+                        <td>{{ user.full_name }}</td>
+                        <td>{{ user.full_name }}</td>
+                        <td>{{ user.email }}</td>
+                        <td>{{ user.role.name }}</td>
+                        <td>
+                            <span class="badge badge-{{ 'success' if user.is_verified else 'danger' }}">
+                                {{ '活跃' if user.is_verified else '禁用' }}
+                            </span>
+                        </td>
+                        <td>
+                            <a href="{{ url_for('users.get_user', user_uuid=user.uuid) }}" class="btn btn-sm btn-info">详情</a>
+                            <a href="{{ url_for('users.get_user', user_uuid=user.uuid) }}?edit=true" 
+                               class="btn btn-sm btn-warning edit-btn">编辑</a>
+                            <button class="btn btn-sm btn-danger" 
+                                    data-confirm="确定要删除该用户吗？"
+                                    data-url="{{ url_for('users.delete_user', user_uuid=user.uuid) }}">删除</button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if pagination %}
+        <div class="pagination">
+            {{ pagination.links }}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // 编辑按钮处理 - 添加JWT头
+    document.querySelectorAll('.edit-btn').forEach(btn => {
+        btn.addEventListener('click', function(e) {
+            if(!localStorage.getItem('access_token')) {
+                e.preventDefault();
+                showError('请先登录');
+            }
+        });
+    });
+
+    // 删除按钮处理
+    document.querySelectorAll('.btn-danger').forEach(btn => {
+        btn.addEventListener('click', async function() {
+            if (confirm(this.dataset.confirm)) {
+                try {
+                    const response = await apiRequest('DELETE', this.dataset.url);
+                    if (response.success) {
+                        window.location.reload();
+                    }
+                } catch (error) {
+                    showError(error.message || '删除失败');
+                }
+            }
+        });
+    });
+});
+</script>
+{% endblock %}
